@@ -90,6 +90,7 @@ export function You() {
           <h2>Moderation</h2>
           <div className="gym-actions">
             <button className="btn" onClick={() => navigate(paths.reports)}>Reports</button>
+            <button className="btn" onClick={() => navigate(paths.chains)}>Gym chains</button>
             {user.role === "admin" && <button className="btn" onClick={() => navigate(paths.adminPeople)}>People &amp; roles</button>}
           </div>
         </section>

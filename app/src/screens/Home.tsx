@@ -9,10 +9,14 @@ import { navigate, paths } from "../router";
 import { errMsg } from "../stores/auth";
 import { useNow } from "../lib/useNow";
 import { SkeletonRows } from "../components/Skeleton";
+import { Sheet } from "../components/Sheet";
+import { WorkoutTimes } from "../components/WorkoutTimes";
+import { isoToZoned } from "../lib/zonedTime";
 
 export function Home() {
   const { items, pending, hasMore, loadMore, loadingMore, error, retry } = useHistory();
   const [starting, setStarting] = useState(false);
+  const [pastOpen, setPastOpen] = useState(false);
 
   const unfinished = useMemo(() => items.find((w) => w.ended_at === null), [items]);
   const finished = items.filter((w) => w.ended_at !== null);
@@ -27,6 +31,21 @@ export function Home() {
       navigate(paths.workout(w.id));
     } catch (e) {
       toastError(`Couldn't start workout: ${errMsg(e)}`);
+      setStarting(false);
+    }
+  }
+
+  /** A workout that was not logged at the time: made already finished, then opened for its sets. */
+  async function addPast(startedAt: string, endedAt: string) {
+    setStarting(true);
+    try {
+      const w = await api.createWorkout({ timezone: deviceTimeZone(), started_at: startedAt, ended_at: endedAt });
+      void workoutChanged();
+      setPastOpen(false);
+      navigate(paths.editWorkout(w.id));
+    } catch (e) {
+      toastError(`Couldn't add the workout: ${errMsg(e)}`);
+    } finally {
       setStarting(false);
     }
   }
@@ -55,6 +74,11 @@ export function Home() {
         </div>
         {startButton}
       </header>
+
+      <button className="btn quiet" onClick={() => setPastOpen(true)}>+ Add a past workout</button>
+      <Sheet open={pastOpen} onOpenChange={setPastOpen} title="Add a past workout">
+        {pastOpen && <PastWorkoutForm busy={starting} onSubmit={(s, e) => void addPast(s, e)} />}
+      </Sheet>
 
       {error && (
         <p className="error" role="alert">
@@ -118,4 +142,20 @@ function groupByMonth<T extends { id: string; started_at: string; timezone?: str
     g.items.push(w);
   }
   return out;
+}
+
+/** Yesterday, an hour from 6 pm: a starting point to correct, in the zone of the device. */
+function PastWorkoutForm({ busy, onSubmit }: { busy: boolean; onSubmit: (startedAt: string, endedAt: string) => void }) {
+  const zone = deviceTimeZone();
+  const yesterday = isoToZoned(new Date(Date.now() - 24 * 3600 * 1000).toISOString(), zone).date;
+  return (
+    <WorkoutTimes
+      timeZone={zone}
+      deviceZone={zone}
+      initial={{ date: yesterday, start: "18:00", end: "19:00" }}
+      submitLabel="Add and fill in the sets"
+      busy={busy}
+      onSubmit={onSubmit}
+    />
+  );
 }

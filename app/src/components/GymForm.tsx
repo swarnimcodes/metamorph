@@ -3,6 +3,7 @@ import type { Gym, GymUpdate } from "../api/types";
 import { cityOptions, loadCities, loadCountries, loadStates, stateCode, type CitiesByState } from "../lib/geo";
 import { useGymChains } from "../lib/queries";
 import type { Option } from "../lib/typeahead";
+import { useAuth } from "../stores/auth";
 import { Typeahead } from "./Typeahead";
 
 /** What the form edits: every field is a string; blank means "none". */
@@ -50,6 +51,7 @@ export function GymForm({ value, onChange }: { value: GymFormValues; onChange: (
   const [cities, setCities] = useState<CitiesByState>({});
   const [code, setCode] = useState<string | null>(null);
   const chains = useGymChains();
+  const staff = useAuth((s) => s.user?.role !== undefined && s.user.role !== "user");
 
   useEffect(() => {
     let live = true;
@@ -84,7 +86,11 @@ export function GymForm({ value, onChange }: { value: GymFormValues; onChange: (
   }, [country, value.state]);
 
   const cityList = useMemo(() => cityOptions(cities, code), [cities, code]);
-  const chainList = useMemo(() => chains.map((c) => ({ value: c, label: c })), [chains]);
+  // A gym may still carry a chain that is not on the list; keep it selectable so it is not shown as blank.
+  const chainList = useMemo(() => {
+    const names = value.chain && !chains.some((c) => c.toLowerCase() === value.chain.toLowerCase()) ? [...chains, value.chain] : chains;
+    return names.map((c) => ({ value: c, label: c }));
+  }, [chains, value.chain]);
 
   return (
     <>
@@ -92,7 +98,16 @@ export function GymForm({ value, onChange }: { value: GymFormValues; onChange: (
         <span>Name</span>
         <input value={value.name} required maxLength={200} onChange={(e) => set({ name: e.target.value })} />
       </label>
-      <Typeahead label="Chain (optional)" mode="free" options={chainList} value={value.chain} onChange={(chain) => set({ chain })} placeholder="e.g. Cult, Gold's Gym" />
+      <Typeahead
+        label="Chain (optional)"
+        // Anyone picks from the list; moderators may type a new chain, which adds it to the list.
+        mode={staff ? "free" : "pick"}
+        options={chainList}
+        value={value.chain}
+        onChange={(chain) => set({ chain })}
+        placeholder={staff ? "e.g. Cult, Gold's Gym (new names are added)" : "Pick a chain"}
+      />
+      {!staff && chains.length > 0 && <p className="dim small">Not listed? Leave it blank: a moderator can add the chain.</p>}
       <Typeahead
         label="Country (optional)"
         mode="pick"

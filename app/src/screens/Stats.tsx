@@ -1,14 +1,17 @@
 import { BodyWeightCard } from "../components/BodyWeightCard";
+import { ConsistencyBar } from "../components/ConsistencyBar";
 import { Heatmap } from "../components/Heatmap";
 import { formatDay } from "../lib/format";
 import { navigate, paths } from "../router";
 import { useAuth } from "../stores/auth";
 import { useConsistency, useStatsExercises } from "../lib/queries";
+import { useConsistencyWindow } from "../lib/useConsistencyWindow";
 import { SkeletonDetail } from "../components/Skeleton";
 
 export function Stats() {
   const unit = useAuth((s) => s.user?.unit_system ?? "metric");
-  const { data: consistency, error: consistencyError, retry: retryConsistency } = useConsistency();
+  const cw = useConsistencyWindow();
+  const { data: consistency, error: consistencyError, retry: retryConsistency } = useConsistency(cw.win.weeks, cw.back);
   const { data: exercises, error: exercisesError, retry: retryExercises } = useStatsExercises();
 
   const t = consistency?.totals;
@@ -48,7 +51,8 @@ export function Stats() {
 
           <section className="card stack" aria-labelledby="consistency-h">
             <h2 id="consistency-h">Consistency</h2>
-            <Heatmap data={consistency} unit={unit} />
+            <ConsistencyBar data={consistency} window={cw.win.id} page={cw.page} onWindow={cw.choose} onOlder={cw.older} onNewer={cw.newer} />
+            <Heatmap key={`${consistency.from}-${consistency.to}`} data={consistency} unit={unit} cell={cw.win.cell} />
           </section>
         </>
       )}

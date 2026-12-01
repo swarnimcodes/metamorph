@@ -3,9 +3,10 @@ import { Sidebar } from "./components/Sidebar";
 import { TabBar, type Tab } from "./components/TabBar";
 import { Toasts } from "./components/Toasts";
 import { shortcutFor } from "./lib/shortcuts";
-import { navigate, paths, useRoute } from "./router";
+import { navigate, parseRoute, paths, tabOf, useOrigin, useRoute } from "./router";
 import { ActiveWorkout } from "./screens/ActiveWorkout";
 import { AdminPeople } from "./screens/AdminPeople";
+import { Chains } from "./screens/Chains";
 import { FriendWorkout } from "./screens/FriendWorkout";
 import { GymPage } from "./screens/GymPage";
 import { Home } from "./screens/Home";
@@ -79,6 +80,7 @@ export default function App() {
     );
   else if (status === "signed-out") content = <Login />;
   else if (route.name === "workout") content = <ActiveWorkout id={route.id} />;
+  else if (route.name === "editWorkout") content = <ActiveWorkout id={route.id} edit />;
   else if (route.name === "detail") content = <WorkoutDetail id={route.id} />;
   else if (route.name === "stats") content = <Stats />;
   else if (route.name === "exercise") content = <ExerciseProgress id={route.id} variant={route.variant} from={route.from} />;
@@ -89,22 +91,22 @@ export default function App() {
   else if (route.name === "notifications") content = <Notifications />;
   else if (route.name === "reports") content = <Reports />;
   else if (route.name === "adminPeople") content = <AdminPeople />;
+  else if (route.name === "chains") content = <Chains />;
   else if (route.name === "social") content = <Social />;
   else content = <Home />;
 
   // Main navigation stays pinned on every signed-in screen except the active workout,
   // which has its own sticky Finish bar and should not be left by a stray tap.
-  const showTabs = status === "signed-in" && route.name !== "workout";
+  const showTabs = status === "signed-in" && route.name !== "workout" && route.name !== "editWorkout";
+  const origin = useOrigin();
   const tab: Tab | null =
-    route.name === "home" || route.name === "detail"
-      ? "train"
-      : route.name === "stats" || route.name === "exercise"
-        ? "progress"
-        : route.name === "social" || route.name === "gym" || route.name === "person" || route.name === "friendWorkout" || route.name === "notifications"
-          ? "social"
-          : route.name === "you" || route.name === "reports" || route.name === "adminPeople"
-            ? "you"
-            : null;
+    route.name === "exercise"
+      ? route.from
+        ? (tabOf(parseRoute(`#${route.from}`)) ?? "progress")
+        : "progress"
+      : route.name === "gym" || route.name === "person" || route.name === "friendWorkout"
+        ? (origin?.tab ?? "social")
+        : tabOf(route);
 
   return (
     <>

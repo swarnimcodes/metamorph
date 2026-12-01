@@ -172,6 +172,13 @@ export interface Gym {
   state: string | null;
 }
 
+/** One entry of the chain list moderators keep, with how many gyms have it. */
+export interface GymChain {
+  id: string;
+  name: string;
+  gyms: number;
+}
+
 export interface NewGym {
   name: string;
   chain?: string;
@@ -240,8 +247,10 @@ export interface Consistency {
   timezone: string;
   /** Monday of the first week shown. */
   from: string;
-  /** Today in the user's timezone (inclusive). */
+  /** The last day shown (inclusive): today, or the Sunday ending a window moved back. */
   to: string;
+  /** The earliest day with a workout over all history; null if there is none. */
+  first_day: string | null;
   /** Only days with at least one workout, ascending. */
   days: ConsistencyDay[];
   totals: { workouts: number; active_days: number; sets: number; volume_kg: number };

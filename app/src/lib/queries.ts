@@ -68,8 +68,13 @@ export function useWorkoutDetail(id: string) {
 
 // ---- stats ----
 
-export function useConsistency() {
-  const q = useQuery({ queryKey: keys.stats.consistency(), queryFn: () => api.consistency() });
+/** Your activity calendar for one window: `weeks` long, moved `back` weeks into the past. The last one stays up while the next loads. */
+export function useConsistency(weeks?: number, back = 0) {
+  const q = useQuery({
+    queryKey: keys.stats.consistency(weeks, back),
+    queryFn: () => api.consistency(weeks, back),
+    placeholderData: keepPreviousData,
+  });
   return { data: q.data ?? null, error: q.isError && !q.data ? message(q.error) : null, retry: () => void q.refetch() };
 }
 
@@ -151,6 +156,12 @@ export function useGymChains(enabled = true) {
   return query.data ?? [];
 }
 
+/** The chain list with usage, for the screen where moderators keep it. */
+export function useChainList(enabled = true) {
+  const query = useQuery({ queryKey: keys.gyms.chainList(), queryFn: () => api.gymChainList(), enabled });
+  return { chains: query.data ?? [], loading: query.isPending && enabled, error: query.isError ? message(query.error) : null };
+}
+
 // ---- social ----
 
 /** People search, debounced; nothing is asked until there are three characters. */
@@ -184,8 +195,13 @@ export function usePersonWorkouts(id: string, enabled: boolean) {
 }
 
 /** A friend's activity calendar, for the heatmap on their profile. */
-export function usePersonConsistency(id: string, enabled: boolean) {
-  const query = useQuery({ queryKey: keys.people.consistency(id), queryFn: () => api.personConsistency(id), enabled });
+export function usePersonConsistency(id: string, enabled: boolean, weeks?: number, back = 0) {
+  const query = useQuery({
+    queryKey: keys.people.consistency(id, weeks, back),
+    queryFn: () => api.personConsistency(id, weeks, back),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
   return { data: query.data ?? null, loading: enabled && query.isPending };
 }
 

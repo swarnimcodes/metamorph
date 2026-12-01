@@ -1,7 +1,8 @@
 import type { UnitSystem, Workout } from "../api/types";
 import { formatDate, formatDuration, formatSet, formatTime, plural } from "../lib/format";
 import { directionsUrl } from "../lib/gyms";
-import { exerciseUnit } from "../lib/units";
+import { exerciseUnit, formatWeight } from "../lib/units";
+import { workingSetCount, workoutVolumeKg } from "../lib/workoutSummary";
 import { navigate, paths } from "../router";
 import { ExternalLink } from "./ExternalLink";
 
@@ -11,14 +12,23 @@ import { ExternalLink } from "./ExternalLink";
  * your own history of the exercise and would be confusing from a friend's workout.
  */
 export function WorkoutView({ w, unit, progressFrom }: { w: Workout; unit: UnitSystem; progressFrom?: string }) {
+  const sets = workingSetCount(w);
+  const volume = workoutVolumeKg(w);
   return (
     <>
       <header className="stack-sm">
-        <h1>{w.title || "Workout"}</h1>
+        <h1>{w.title || formatDate(w.started_at, w.timezone)}</h1>
         <p className="dim">
-          {formatDate(w.started_at, w.timezone)} · {formatTime(w.started_at, w.timezone)}
+          {w.title && `${formatDate(w.started_at, w.timezone)} · `}
+          {formatTime(w.started_at, w.timezone)}
           {w.ended_at && ` · ${formatDuration(w.started_at, w.ended_at)}`}
         </p>
+        {sets > 0 && (
+          <p className="workout-summary">
+            {plural(w.exercises.length, "exercise")} · {plural(sets, "set")}
+            {volume > 0 && ` · ${formatWeight(volume, unit)} lifted`}
+          </p>
+        )}
         {w.gym && (
           <p className="gym-actions">
             <button className="chip action" onClick={() => navigate(paths.gym(w.gym!.id))}>{w.gym.name}</button>

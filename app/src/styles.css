@@ -169,12 +169,18 @@ input::placeholder { color: #6f757e; }
 .set-row[data-type="warmup"] .set-badge { color: #f5c26b; border-color: #6b5524; }
 .set-row[data-type="drop"] .set-badge { color: #c7a3f0; border-color: #4f3b6b; }
 .set-row[data-type="failure"] .set-badge { color: var(--danger); border-color: #6b3328; }
-.num { flex: 1; min-width: 0; position: relative; display: block; }
+.num { flex: 1 1 0; min-width: 0; position: relative; display: block; }
 .num input {
-  width: 100%; min-height: var(--tap); padding: 0 calc(var(--space-2) + 2.2em) 0 var(--space-3);
+  width: 100%; min-height: var(--tap); padding: 0 var(--space-2);
   border: 1px solid var(--border); border-radius: var(--radius-sm);
-  background: var(--bg); font-size: 1.0625rem; font-variant-numeric: tabular-nums; text-align: right;
+  background: var(--bg); font-size: 1.125rem; font-variant-numeric: tabular-nums; text-align: center;
 }
+.num[data-suffix] input { padding: 0 calc(var(--space-2) + 2.2em) 0 var(--space-3); text-align: right; }
+/* The names of the columns, once above the sets, instead of a unit inside every box. Same widths as a row. */
+.set-head { display: flex; gap: var(--space-2); font-size: 0.75rem; color: var(--text-dim); margin-bottom: calc(var(--space-1) * -1); }
+.set-head .set-fields > span { flex: 1 1 0; min-width: 0; text-align: center; }
+.sh-badge, .sh-x { width: var(--tap); flex: none; }
+.sh-rir { width: 44px; flex: none; }
 .num-suffix {
   position: absolute; right: var(--space-3); top: 50%; transform: translateY(-50%);
   font-size: 0.75rem; color: var(--text-dim); pointer-events: none;
@@ -404,11 +410,13 @@ input::placeholder { color: #6f757e; }
   display: grid; grid-template-rows: repeat(7, var(--cell)); grid-auto-flow: column;
   grid-auto-columns: var(--cell); gap: var(--gap);
 }
+.heat-swatch { width: 12px; height: 12px; }
 .heat-cell, .heat-swatch {
   width: var(--cell); height: var(--cell); padding: 0; border-radius: 3px;
   border: 1px solid transparent; background: var(--heat-0);
 }
 .heat-cell { cursor: pointer; }
+.heat-key .heat-swatch { width: 12px; height: 12px; }
 .heat-cell[data-level="0"], .heat-swatch[data-level="0"] { border-color: var(--heat-0-edge); }
 .heat-cell[data-level="1"], .heat-swatch[data-level="1"] { background: var(--heat-1); }
 .heat-cell[data-level="2"], .heat-swatch[data-level="2"] { background: var(--heat-2); }
@@ -703,3 +711,34 @@ details > summary { cursor: pointer; padding: var(--space-2) 0; }
 .badge { animation: pop 320ms var(--ease); }
 .gym-actions .chip.static { animation: pop 260ms var(--ease); }
 .person-row, .gym-row, .history > li, .history-list > li { animation: fade-in 200ms ease-out; }
+
+.section-label { margin: var(--space-3) 0 0; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim, #8b9199); }
+.gym-visits { flex: none; text-align: right; font-size: 0.875rem; white-space: nowrap; }
+.gym-visits strong { font-weight: 650; }
+.gym-visits .dim { display: block; }
+.chain-add { display: flex; gap: var(--space-2); align-items: flex-end; }
+.chain-add .field { flex: 1; min-width: 0; }
+
+.workout-summary { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-weight: 550; }
+.danger-zone { margin-top: var(--space-6, 2rem); padding-top: var(--space-4); border-top: 1px solid var(--border); display: flex; justify-content: center; }
+.gym-actions { gap: var(--space-3); }
+
+.cw-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.cw-bar .seg { flex: none; }
+.cw-bar .seg-opt { padding: 0 var(--space-3); }
+.cw-nav { display: flex; align-items: center; gap: var(--space-2); }
+.cw-range { min-width: 15ch; white-space: nowrap; text-align: center; font-size: 0.875rem; font-weight: 600; }
+
+/* Narrow phones (320-360px): a set row is badge, two numbers, RIR and delete, so give the numbers the room. */
+@media (max-width: 360px) {
+  .screen { padding-left: var(--space-3); padding-right: var(--space-3); }
+  .card.exercise { padding: var(--space-3); }
+  .set-row, .set-head, .set-fields { gap: var(--space-1); }
+  .set-row .set-badge, .sh-badge { width: 40px; }
+  .set-row .rir-btn, .sh-rir { width: 40px; }
+  .set-row .icon-btn, .sh-x { width: 36px; }
+  .num input { padding: 0 var(--space-1); }
+}
+
+.times-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.chip.when { align-self: flex-start; }

@@ -2,8 +2,7 @@ import { isTauri } from "../lib/platform";
 import { clearSession, loadSession, saveSession } from "./tokenStorage";
 import type {
   AdminUser, BodyWeightEntry, Consistency, Exercise, ExerciseProgress, StatsExercise, GoogleLoginResult, GoogleSignupBody, FriendRequests, FriendWorkout, Gym, GymDetail, GymEdit, GymUpdate, LastSession, Likes, Notifications, Person, PersonProfile, Relationship, Report, LoginResponse, Me, MeUpdate, NewGym, SetInput, Tag, UnitSystem, UsernameAvailability, Workout,
-  WorkoutExercise, WorkoutSet, WorkoutSummary,
-} from "./types";
+  WorkoutExercise, WorkoutSet, WorkoutSummary, GymChain } from "./types";
 
 export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -171,9 +170,9 @@ export const api = {
 
   listWorkouts: (before?: string, limit = 20) =>
     request<WorkoutSummary[]>("GET", "/workouts", { query: { before, limit } }),
-  createWorkout: (body: { title?: string; gym_id?: string; timezone?: string }) => request<Workout>("POST", "/workouts", { body }),
+  createWorkout: (body: { title?: string; gym_id?: string; timezone?: string; started_at?: string; ended_at?: string }) => request<Workout>("POST", "/workouts", { body }),
   getWorkout: (id: string) => request<Workout>("GET", `/workouts/${id}`),
-  updateWorkout: (id: string, body: { title?: string; gym_id?: string; notes?: string }) =>
+  updateWorkout: (id: string, body: { title?: string; gym_id?: string; notes?: string; started_at?: string; ended_at?: string }) =>
     request<Workout>("PATCH", `/workouts/${id}`, { body }),
   finishWorkout: (id: string) => request<Workout>("POST", `/workouts/${id}/finish`, { body: {} }),
   deleteWorkout: (id: string) => request<void>("DELETE", `/workouts/${id}`),
@@ -204,11 +203,16 @@ export const api = {
   revertGymEdit: (id: string, editId: string) => request<Gym>("POST", `/gyms/${id}/history/${editId}/revert`, { body: {} }),
   gymHistory: (id: string) => request<GymEdit[]>("GET", `/gyms/${id}/history`),
   gymChains: () => request<string[]>("GET", "/gyms/chains"),
+  gymChainList: () => request<GymChain[]>("GET", "/gym-chains"),
+  createGymChain: (name: string) => request<GymChain>("POST", "/gym-chains", { body: { name } }),
+  renameGymChain: (id: string, name: string) => request<GymChain>("PATCH", `/gym-chains/${id}`, { body: { name } }),
+  deleteGymChain: (id: string) => request<void>("DELETE", `/gym-chains/${id}`),
 
   // ---- social ----
   searchPeople: (q: string) => request<Person[]>("GET", "/people", { query: { q } }),
   getPerson: (id: string) => request<PersonProfile>("GET", `/people/${id}`),
-  personConsistency: (id: string, weeks?: number) => request<Consistency>("GET", `/people/${id}/consistency`, { query: { weeks } }),
+  personConsistency: (id: string, weeks?: number, back?: number) =>
+    request<Consistency>("GET", `/people/${id}/consistency`, { query: { weeks, back } }),
   personWorkouts: (id: string, limit = 50) => request<WorkoutSummary[]>("GET", `/people/${id}/workouts`, { query: { limit } }),
   personWorkout: (id: string, workoutId: string) => request<FriendWorkout>("GET", `/people/${id}/workouts/${workoutId}`),
   likeWorkout: (id: string, workoutId: string) => request<Likes>("PUT", `/people/${id}/workouts/${workoutId}/like`, { body: {} }),
@@ -230,7 +234,7 @@ export const api = {
   setUserRole: (id: string, role: "user" | "moderator") => request<AdminUser>("PUT", `/admin/users/${id}/role`, { body: { role } }),
   reports: (status: "open" | "resolved" = "open") => request<Report[]>("GET", "/reports", { query: { status } }),
   resolveReport: (id: string) => request<void>("POST", `/reports/${id}/resolve`, { body: {} }),
-  consistency: (weeks?: number) => request<Consistency>("GET", "/stats/consistency", { query: { weeks } }),
+  consistency: (weeks?: number, back?: number) => request<Consistency>("GET", "/stats/consistency", { query: { weeks, back } }),
   statsExercises: () => request<StatsExercise[]>("GET", "/stats/exercises"),
   /** variantKey: undefined = all variations, "" = untagged only. */
   exerciseProgress: (exerciseId: string, variantKey?: string) =>

@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useUnreadCount } from "../lib/queries";
-import { paths } from "../router";
+import { paths, type Tab } from "../router";
 
-export type Tab = "train" | "progress" | "social" | "you";
+export type { Tab } from "../router";
 
 const icon = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

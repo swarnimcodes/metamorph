@@ -18,6 +18,21 @@ const TYPES: { value: SetType; label: string; badge: string }[] = [
 const RIR_OPTIONS = [0, 1, 2, 3, 4, 5];
 const rirText = (n: number) => (n >= 5 ? "5+" : String(n));
 
+/** The fields of a set, in the order they sit in the row, for the column headings above the first row. */
+export function setColumns(kind: ExerciseKind, unit: UnitSystem): { label: string; grow: number }[] {
+  const w = { label: weightLabel(unit), grow: 3 };
+  switch (kind) {
+    case "weight_reps":
+      return [w, { label: "reps", grow: 2 }];
+    case "bodyweight_reps":
+      return [{ label: "reps", grow: 2 }, { label: `+ ${weightLabel(unit)}`, grow: 3 }];
+    case "duration":
+      return [{ label: "seconds", grow: 1 }];
+    case "distance":
+      return [{ label: "metres", grow: 3 }, { label: "seconds", grow: 2 }];
+  }
+}
+
 interface Props {
   weId: string;
   set: WorkoutSet;
@@ -41,19 +56,19 @@ export const SetRow = memo(function SetRow({ weId, set, index, kind, unit }: Pro
     <NumField
       key="w"
       label={`Set ${n} ${kind === "bodyweight_reps" ? "added weight" : "weight"} (${weightLabel(unit)})`}
-      suffix={weightLabel(unit)}
+      grow={3}
       value={kgToDisplay(set.weight_kg, unit)}
       onCommit={(v) => save({ weight_kg: displayToKg(v, unit) })}
     />
   );
   const reps = (
-    <NumField key="r" label={`Set ${n} reps`} suffix="reps" integer value={set.reps} onCommit={(v) => save({ reps: v })} />
+    <NumField key="r" label={`Set ${n} reps`} grow={kind === "bodyweight_reps" ? 2 : 2} integer value={set.reps} onCommit={(v) => save({ reps: v })} />
   );
   const dur = (
-    <NumField key="d" label={`Set ${n} duration (seconds)`} suffix="s" integer value={set.duration_s} onCommit={(v) => save({ duration_s: v })} />
+    <NumField key="d" label={`Set ${n} duration (seconds)`} grow={kind === "duration" ? 1 : 2} integer value={set.duration_s} onCommit={(v) => save({ duration_s: v })} />
   );
   const dist = (
-    <NumField key="m" label={`Set ${n} distance (metres)`} suffix="m" value={set.distance_m === null ? null : Number(set.distance_m)} onCommit={(v) => save({ distance_m: v })} />
+    <NumField key="m" label={`Set ${n} distance (metres)`} grow={3} value={set.distance_m === null ? null : Number(set.distance_m)} onCommit={(v) => save({ distance_m: v })} />
   );
   const fields = {
     weight_reps: [w, reps],

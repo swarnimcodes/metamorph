@@ -34,6 +34,7 @@ interface WorkoutState {
   loadHint: (we: WorkoutExercise) => Promise<void>;
   rename: (title: string) => Promise<void>;
   setGym: (gym: Gym) => Promise<void>;
+  setTimes: (startedAt: string, endedAt: string) => Promise<boolean>;
   addExercise: (ex: Exercise, tagIds: string[]) => Promise<boolean>;
   setExerciseUnit: (weId: string, unit: UnitSystem) => Promise<void>;
   removeExercise: (weId: string) => Promise<void>;
@@ -130,6 +131,24 @@ export const useWorkout = create<WorkoutState>((set, get) => ({
     }
   },
 
+  setTimes: async (startedAt, endedAt) => {
+    const w = get().workout;
+    if (!w) return false;
+    const prev = { started_at: w.started_at, ended_at: w.ended_at };
+    set({ workout: { ...w, started_at: startedAt, ended_at: endedAt } });
+    try {
+      const server = await api.updateWorkout(w.id, { started_at: startedAt, ended_at: endedAt });
+      patchWorkout(set, get, { started_at: server.started_at, ended_at: server.ended_at });
+      return true;
+    } catch (e) {
+      patchWorkout(set, get, prev);
+      toastError(`Couldn't change the time: ${errMsg(e)}`);
+      return false;
+    } finally {
+      changed();
+    }
+  },
+
   addExercise: async (ex, tagIds) => {
     const w = get().workout;
     if (!w) return false;
@@ -180,6 +199,7 @@ export const useWorkout = create<WorkoutState>((set, get) => ({
 
   addSet: async (we) => {
     const kind = we.kind;
+    // Hints are only loaded for a workout being done now; an old one is extended from its own last set.
     const hint = get().hints[hintKey(we)];
     const ref = referenceSet(hint, we.sets.length) ?? we.sets.at(-1);
     const body: SetInput = {};

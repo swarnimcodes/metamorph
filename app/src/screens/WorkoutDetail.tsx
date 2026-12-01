@@ -31,19 +31,22 @@ export function WorkoutDetail({ id }: { id: string }) {
 
   return (
     <main className="screen medium">
-      <button className="btn quiet back" onClick={() => navigate(paths.home)}>‹ History</button>
+      <button className="btn quiet back" onClick={() => navigate(paths.home)}>‹ Train</button>
       {error && <p className="error" role="alert">{error}</p>}
       {!w && !error && <SkeletonDetail />}
       {w && (
         <>
           <WorkoutView w={w} unit={unit} progressFrom={paths.detail(id)} />
 
-          <button className="btn quiet danger-text" onClick={() => setConfirm(true)}>Delete workout</button>
+          <button className="btn" onClick={() => navigate(paths.editWorkout(id))}>Edit workout</button>
+          <div className="danger-zone">
+            <button className="btn quiet danger-text" onClick={() => setConfirm(true)}>Delete workout</button>
+          </div>
           <Confirm
             open={confirm}
             onOpenChange={setConfirm}
             title="Delete workout?"
-            description="This removes it from your history."
+            description="This removes the workout and its sets from your history. It can't be undone."
             confirmLabel="Delete"
             onConfirm={() => void remove()}
             busy={busy}

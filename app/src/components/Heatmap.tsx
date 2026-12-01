@@ -4,7 +4,7 @@ import { formatDay, plural } from "../lib/format";
 import { addDays, buildGrid, type HeatDay } from "../lib/heatmap";
 import { kgToDisplay, weightLabel } from "../lib/units";
 
-const PITCH = 15; // --cell + --gap in styles.css
+const GAP = 3; // --gap in styles.css
 const WEEKDAYS: [number, string][] = [[0, "Mon"], [2, "Wed"], [4, "Fri"]];
 const monthName = (m: number) => new Date(Date.UTC(2000, m, 1)).toLocaleDateString(undefined, { month: "short", timeZone: "UTC" });
 
@@ -15,7 +15,9 @@ function describe(d: HeatDay, unit: UnitSystem): string {
   return `${day}: ${plural(d.workouts, "workout")}, ${plural(d.sets, "set")}, ${vol} ${weightLabel(unit)}`;
 }
 
-export function Heatmap({ data, unit }: { data: Consistency; unit: UnitSystem }) {
+/** `cell` is the size of a day in px: bigger for a short window, smaller for a long one. */
+export function Heatmap({ data, unit, cell = 12 }: { data: Consistency; unit: UnitSystem; cell?: number }) {
+  const PITCH = cell + GAP;
   const grid = useMemo(() => buildGrid(data.from, data.to, data.days), [data.from, data.to, data.days]);
   const [selected, setSelected] = useState<string | null>(null);
   const [active, setActive] = useState<string>(data.to);
@@ -27,7 +29,7 @@ export function Heatmap({ data, unit }: { data: Consistency; unit: UnitSystem })
     const el = scroller.current;
     // Most recent week, snapped to a whole column so no cell is cut at the left edge.
     if (el) el.scrollLeft = Math.floor((el.scrollWidth - el.clientWidth) / PITCH) * PITCH;
-  }, [grid.weeks.length]);
+  }, [grid.weeks.length, PITCH]);
 
   const byDate = useMemo(() => {
     const m = new Map<string, HeatDay>();
@@ -58,7 +60,7 @@ export function Heatmap({ data, unit }: { data: Consistency; unit: UnitSystem })
   const selectedDay = selected ? byDate.get(selected) : undefined;
 
   return (
-    <div className="heat">
+    <div className="heat" style={{ "--cell": `${cell}px`, "--gap": `${GAP}px` } as React.CSSProperties}>
       <div className="heat-frame" role="group" aria-label={summary}>
         <div className="heat-wd" aria-hidden="true">
           {WEEKDAYS.map(([row, label]) => (

@@ -5,9 +5,12 @@ import { ExercisePicker } from "../components/ExercisePicker";
 import { ExternalLink } from "../components/ExternalLink";
 import { GymPicker } from "../components/GymPicker";
 import { directionsUrl } from "../lib/gyms";
-import { SetRow } from "../components/SetRow";
-import { Confirm } from "../components/Sheet";
-import { formatElapsed, formatSet } from "../lib/format";
+import { SetRow, setColumns } from "../components/SetRow";
+import { WorkoutTimes } from "../components/WorkoutTimes";
+import { Confirm, Sheet } from "../components/Sheet";
+import { formatDate, formatDuration, formatElapsed, formatSet, formatTime } from "../lib/format";
+import { deviceTimeZone } from "../lib/timezone";
+import { isoToZoned } from "../lib/zonedTime";
 import { exerciseUnit } from "../lib/units";
 import { useNow } from "../lib/useNow";
 import { navigate, paths } from "../router";
@@ -16,13 +19,19 @@ import { referenceSet, useWorkout } from "../stores/workout";
 import type { UnitSystem, WorkoutExercise } from "../api/types";
 import { SkeletonDetail } from "../components/Skeleton";
 
-export function ActiveWorkout({ id }: { id: string }) {
+/**
+ * The screen for logging a workout. With `edit` it is the same screen on a finished one: the clock gives way to the
+ * date and times, "Finish" to "Done", and there is no discarding (that is on the workout's own page).
+ */
+export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean }) {
   // Pick the pieces this screen draws instead of subscribing to the whole store, and keep the clock in its own
   // component: a ticking clock must redraw one number, not every set of the workout.
   const workout = useWorkout((s) => s.workout);
   const loading = useWorkout((s) => s.loading);
   const error = useWorkout((s) => s.error);
-  const { load, clear, rename, finish, discard } = useWorkout.getState();
+  const { load, clear, rename, finish, discard, setTimes } = useWorkout.getState();
+  const [pickTimes, setPickTimes] = useState(false);
+  const leave = edit ? paths.detail(id) : paths.home;
   const [pickExercise, setPickExercise] = useState(false);
   const [pickGym, setPickGym] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
@@ -36,7 +45,7 @@ export function ActiveWorkout({ id }: { id: string }) {
   if (!workout) {
     return (
       <main className="screen">
-        <button className="btn quiet back" onClick={() => navigate(paths.home)}>‹ Back</button>
+        <button className="btn quiet back" onClick={() => navigate(leave)}>{edit ? "‹ Workout" : "‹ Train"}</button>
         {error ? (
           <p className="error" role="alert">
             {error} <button className="link" onClick={() => void load(id)}>Retry</button>
@@ -48,7 +57,7 @@ export function ActiveWorkout({ id }: { id: string }) {
     );
   }
 
-  if (workout.ended_at) return <Redirect to={paths.detail(workout.id)} />;
+  if (workout.ended_at && !edit) return <Redirect to={paths.detail(workout.id)} />;
 
   async function onFinish() {
     setBusy(true);
@@ -71,10 +80,16 @@ export function ActiveWorkout({ id }: { id: string }) {
     <main className="screen with-bar">
       <header className="workout-head">
         <div className="head-row">
-          <button className="btn quiet back" onClick={() => navigate(paths.home)}>‹ History</button>
-          <ElapsedTimer startedAt={workout.started_at} />
+          <button className="btn quiet back" onClick={() => navigate(leave)}>{edit ? "‹ Workout" : "‹ Train"}</button>
+          {edit ? <span className="timer dim">Editing</span> : <ElapsedTimer startedAt={workout.started_at} />}
         </div>
         <TitleField key={workout.id} value={workout.title ?? ""} onCommit={(t) => void rename(t)} />
+        {edit && workout.ended_at && (
+          <button className="chip action when" onClick={() => setPickTimes(true)}>
+            {formatDate(workout.started_at, workout.timezone)} · {formatTime(workout.started_at, workout.timezone)}–{formatTime(workout.ended_at, workout.timezone)} ·{" "}
+            {formatDuration(workout.started_at, workout.ended_at)}
+          </button>
+        )}
         <div className="gym-line">
           <button className="chip action" onClick={() => setPickGym(true)}>
             {workout.gym?.name ?? "+ Add gym"}
@@ -89,20 +104,37 @@ export function ActiveWorkout({ id }: { id: string }) {
 
       <div className="stack-lg">
         {workout.exercises.map((we) => (
-          <ExerciseCard key={we.id} we={we} />
+          <ExerciseCard key={we.id} we={we} live={!edit} />
         ))}
       </div>
 
       {workout.exercises.length === 0 && <p className="dim empty">Add your first exercise to get going.</p>}
       <button className="btn big" onClick={() => setPickExercise(true)}>Add exercise</button>
-      <button className="btn quiet danger-text" onClick={() => setConfirmDiscard(true)}>Discard workout</button>
+      {!edit && <button className="btn quiet danger-text" onClick={() => setConfirmDiscard(true)}>Discard workout</button>}
 
       <div className="bar">
-        <button className="btn primary big" onClick={onFinish} disabled={busy}>Finish workout</button>
+        {edit ? (
+          <button className="btn primary big" onClick={() => navigate(leave)}>Done</button>
+        ) : (
+          <button className="btn primary big" onClick={onFinish} disabled={busy}>Finish workout</button>
+        )}
       </div>
 
       <ExercisePicker open={pickExercise} onOpenChange={setPickExercise} />
       <GymPicker open={pickGym} onOpenChange={setPickGym} />
+      {edit && workout.ended_at && (
+        <Sheet open={pickTimes} onOpenChange={setPickTimes} title="When was it?">
+          {pickTimes && (
+            <WorkoutTimes
+              timeZone={workout.timezone}
+              deviceZone={deviceTimeZone()}
+              initial={{ date: isoToZoned(workout.started_at, workout.timezone).date, start: isoToZoned(workout.started_at, workout.timezone).time, end: isoToZoned(workout.ended_at, workout.timezone).time }}
+              submitLabel="Save"
+              onSubmit={(s, e) => void setTimes(s, e).then((ok) => ok && setPickTimes(false))}
+            />
+          )}
+        </Sheet>
+      )}
       <Confirm
         open={confirmDiscard}
         onOpenChange={setConfirmDiscard}
@@ -148,7 +180,8 @@ function TitleField({ value, onCommit }: { value: string; onCommit: (v: string) 
   );
 }
 
-const ExerciseCard = memo(function ExerciseCard({ we }: { we: WorkoutExercise }) {
+/** `live`: the workout is being done now, so "last time" is offered and new sets start from it. Editing an old one has neither. */
+const ExerciseCard = memo(function ExerciseCard({ we, live }: { we: WorkoutExercise; live: boolean }) {
   const account = useAuth((s) => s.user?.unit_system ?? "metric");
   const unit = exerciseUnit(we, account);
   const kind = we.kind;
@@ -158,10 +191,10 @@ const ExerciseCard = memo(function ExerciseCard({ we }: { we: WorkoutExercise })
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   useEffect(() => {
-    void loadHint(we);
-  }, [we.exercise_id, we.variant_key]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (live) void loadHint(we);
+  }, [live, we.exercise_id, we.variant_key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const ref = referenceSet(hint, we.sets.length);
+  const ref = live ? referenceSet(hint, we.sets.length) : undefined;
   const hintText = ref ? formatSet(ref, unit) : "";
 
   return (
@@ -193,6 +226,18 @@ const ExerciseCard = memo(function ExerciseCard({ we }: { we: WorkoutExercise })
         </button>
       </header>
 
+      {we.sets.length > 0 && (
+        <div className="set-head" aria-hidden="true">
+          <span className="sh-badge" />
+          <div className="set-fields">
+            {setColumns(kind, unit).map((c) => (
+              <span key={c.label} style={{ flexGrow: c.grow }}>{c.label}</span>
+            ))}
+          </div>
+          {(kind === "weight_reps" || kind === "bodyweight_reps") && <span className="sh-rir" />}
+          <span className="sh-x" />
+        </div>
+      )}
       {we.sets.length > 0 && (
         <ol className="sets">
           {we.sets.map((s, i) => (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { directionsUrl, gymLine, gymPlace } from "./gyms";
+import { directionsUrl, gymLine, gymPlace, visitedGyms } from "./gyms";
 
 const base = { name: "Cult Kalyani Nagar", area: "Kalyani Nagar", city: "Pune", lat: null, lng: null, maps_url: null };
 
@@ -28,5 +28,23 @@ describe("directionsUrl", () => {
   });
   it("does not treat a coordinate of 0 as missing", () => {
     expect(directionsUrl({ ...base, lat: 0, lng: 0 })).toContain("destination=0,0");
+  });
+});
+
+describe("visitedGyms", () => {
+  const gym = (id: string) => ({ id, name: id, area: null, city: null, lat: null, lng: null, maps_url: null });
+  it("counts visits, most visited first, ties by most recent, skipping workouts without a gym", () => {
+    const out = visitedGyms([
+      { gym: gym("a"), started_at: "2026-11-01T09:00:00Z" },
+      { gym: gym("b"), started_at: "2026-11-05T09:00:00Z" },
+      { gym: null, started_at: "2026-11-06T09:00:00Z" },
+      { gym: gym("a"), started_at: "2026-11-03T09:00:00Z" },
+      { gym: gym("c"), started_at: "2026-11-09T09:00:00Z" },
+    ]);
+    expect(out.map((v) => [v.gym.id, v.visits, v.last])).toEqual([
+      ["a", 2, "2026-11-03T09:00:00Z"],
+      ["c", 1, "2026-11-09T09:00:00Z"],
+      ["b", 1, "2026-11-05T09:00:00Z"],
+    ]);
   });
 });

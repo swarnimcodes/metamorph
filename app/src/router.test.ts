@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRoute, paths, shouldAnimate } from "./router";
+import { backLabel, nextOrigin, parseRoute, paths, shouldAnimate, tabOf } from "./router";
 
 const WORKOUT = "01a18388-81e5-7110-ac64-dc7d9eefe3bc";
 const EXERCISE = "01a18392-f771-7406-a324-829efd0fdf1f";
@@ -53,5 +53,30 @@ describe("shouldAnimate", () => {
     expect(shouldAnimate({ ...base, supported: false })).toBe(false);
     expect(shouldAnimate({ ...base, same: true })).toBe(false);
     expect(shouldAnimate({ ...base, replace: true })).toBe(false);
+  });
+});
+
+describe("where a gym or person screen was opened from", () => {
+  const at = (path: string) => parseRoute(`#${path}`);
+  it("keeps the tab you came from lit and names it on the back button", () => {
+    const fromWorkout = nextOrigin(at(paths.detail(WORKOUT)), at(paths.gym("g1")), null);
+    expect(fromWorkout).toEqual({ tab: "train", label: "Workout" });
+    expect(nextOrigin(at(paths.social), at(paths.gym("g1")), null)).toEqual({ tab: "social", label: "Social" });
+    expect(nextOrigin(at(paths.notifications), at(paths.person("u1")), null)).toEqual({ tab: "social", label: "Notifications" });
+    expect(nextOrigin(at(paths.home), at(paths.gym("g1")), null)).toEqual({ tab: "train", label: "Train" });
+  });
+  it("stays in the same tab when moving from one shared screen to another", () => {
+    const gym = nextOrigin(at(paths.detail(WORKOUT)), at(paths.gym("g1")), null);
+    expect(nextOrigin(at(paths.gym("g1")), at(paths.person("u1")), gym)).toEqual({ tab: "train", label: "Gym" });
+  });
+  it("has no origin on a reload, or on a screen that is not shared", () => {
+    expect(nextOrigin(null, at(paths.gym("g1")), null)).toBeNull();
+    expect(nextOrigin(at(paths.social), at(paths.stats), null)).toBeNull();
+  });
+  it("knows each screen's tab and name", () => {
+    expect(tabOf(at(paths.detail(WORKOUT)))).toBe("train");
+    expect(tabOf(at(paths.exercise(EXERCISE, null)))).toBe("progress");
+    expect(tabOf(at(paths.gym("g1")))).toBeNull();
+    expect(backLabel(at(paths.home))).toBe("Train");
   });
 });

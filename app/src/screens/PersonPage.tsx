@@ -5,8 +5,10 @@ import { ReportSheet } from "../components/ReportSheet";
 import { Confirm } from "../components/Sheet";
 import { formatDate, plural } from "../lib/format";
 import { usePerson, usePersonConsistency, usePersonWorkouts } from "../lib/queries";
+import { useConsistencyWindow } from "../lib/useConsistencyWindow";
+import { ConsistencyBar } from "../components/ConsistencyBar";
 import { usePersonActions } from "../lib/usePersonActions";
-import { navigate, paths } from "../router";
+import { navigate, paths, useOrigin } from "../router";
 import { useAuth } from "../stores/auth";
 import type { PersonProfile } from "../api/types";
 import { SkeletonCard, SkeletonProfile, SkeletonRows } from "../components/Skeleton";
@@ -17,11 +19,12 @@ function memberSince(iso: string): string {
 
 export function PersonPage({ id }: { id: string }) {
   const { person, error, reload } = usePerson(id);
+  const origin = useOrigin();
   const back = () => (window.history.length > 1 ? window.history.back() : navigate(paths.social));
 
   return (
     <main className="screen medium">
-      <button className="btn quiet back" onClick={back}>‹ Back</button>
+      <button className="btn quiet back" onClick={back}>‹ {origin?.label ?? "Social"}</button>
       {error && (
         <div className="stack">
           <p className="error" role="alert">{error}</p>
@@ -41,7 +44,8 @@ function Profile({ person }: { person: PersonProfile }) {
   const rel = person.relationship;
   const isFriend = rel === "friends";
   const { workouts, loading } = usePersonWorkouts(person.id, isFriend);
-  const { data: calendar, loading: calendarLoading } = usePersonConsistency(person.id, isFriend);
+  const cw = useConsistencyWindow();
+  const { data: calendar, loading: calendarLoading } = usePersonConsistency(person.id, isFriend, cw.win.weeks, cw.back);
   const unit = useAuth((s) => s.user?.unit_system ?? "metric");
 
   return (
@@ -89,7 +93,8 @@ function Profile({ person }: { person: PersonProfile }) {
       {isFriend && calendar && (
         <section className="card stack" aria-labelledby="friend-activity-h">
           <h2 id="friend-activity-h">Activity</h2>
-          <Heatmap data={calendar} unit={unit} />
+          <ConsistencyBar data={calendar} window={cw.win.id} page={cw.page} onWindow={cw.choose} onOlder={cw.older} onNewer={cw.newer} />
+          <Heatmap key={`${calendar.from}-${calendar.to}`} data={calendar} unit={unit} cell={cw.win.cell} />
           <p className="dim small">
             {plural(calendar.totals.workouts, "workout")} · {plural(calendar.totals.active_days, "active day")} ·{" "}
             {calendar.streak.current_weeks} week streak

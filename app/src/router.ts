@@ -5,6 +5,7 @@ export type Route =
   | { name: "home" }
   | { name: "workout"; id: string }
   | { name: "detail"; id: string }
+  | { name: "editWorkout"; id: string }
   | { name: "you" }
   | { name: "social" }
   | { name: "stats" }
@@ -14,6 +15,7 @@ export type Route =
   | { name: "notifications" }
   | { name: "reports" }
   | { name: "adminPeople" }
+  | { name: "chains" }
   | {
       name: "exercise";
       id: string;
@@ -41,16 +43,107 @@ export function parseRoute(hash: string): Route {
   }
   if (parts[0] === "stats") return { name: "stats" };
   if (parts[0] === "workout" && parts[1]) return { name: "workout", id: parts[1] };
+  if (parts[0] === "history" && parts[1] && parts[2] === "edit") return { name: "editWorkout", id: parts[1] };
   if (parts[0] === "history" && parts[1]) return { name: "detail", id: parts[1] };
   if (parts[0] === "people" && parts[1] && parts[2] === "workouts" && parts[3]) return { name: "friendWorkout", id: parts[1], workoutId: parts[3] };
   if (parts[0] === "people" && parts[1]) return { name: "person", id: parts[1] };
   if (parts[0] === "notifications") return { name: "notifications" };
   if (parts[0] === "reports") return { name: "reports" };
   if (parts[0] === "admin" && parts[1] === "people") return { name: "adminPeople" };
+  if (parts[0] === "admin" && parts[1] === "chains") return { name: "chains" };
   if (parts[0] === "gyms" && parts[1]) return { name: "gym", id: parts[1] };
   if (parts[0] === "social") return { name: "social" };
   if (parts[0] === "you" || parts[0] === "settings") return { name: "you" };
   return { name: "home" };
+}
+
+export type Tab = "train" | "progress" | "social" | "you";
+
+/** The tab a screen belongs to. Screens reached from several places (a gym, a person) have none of their own: see `Origin`. */
+export function tabOf(route: Route): Tab | null {
+  switch (route.name) {
+    case "home":
+    case "detail":
+    case "editWorkout":
+    case "workout":
+      return "train";
+    case "stats":
+    case "exercise":
+      return "progress";
+    case "social":
+    case "notifications":
+      return "social";
+    case "you":
+    case "reports":
+    case "adminPeople":
+    case "chains":
+      return "you";
+    default:
+      return null;
+  }
+}
+
+/** What the back button calls the screen it returns to. */
+export function backLabel(route: Route): string {
+  switch (route.name) {
+    case "home":
+    case "workout":
+      return "Train";
+    case "detail":
+    case "editWorkout":
+    case "friendWorkout":
+      return "Workout";
+    case "stats":
+      return "Progress";
+    case "exercise":
+      return "Exercise";
+    case "social":
+      return "Social";
+    case "notifications":
+      return "Notifications";
+    case "gym":
+      return "Gym";
+    case "person":
+      return "Profile";
+    case "you":
+      return "You";
+    default:
+      return "Back";
+  }
+}
+
+/**
+ * A gym or a person can be opened from a workout, from Social, from a notification. Where it was opened from decides
+ * which tab stays lit and what the back button says, so moving around does not feel like jumping between tabs.
+ */
+export interface Origin {
+  tab: Tab | null;
+  label: string;
+}
+
+const SHARED = new Set<Route["name"]>(["gym", "person", "friendWorkout"]);
+
+/** The origin of `now`, given the screen before it. Opening the app straight on a shared screen has none. */
+export function nextOrigin(prev: Route | null, now: Route, prevOrigin: Origin | null): Origin | null {
+  if (!SHARED.has(now.name) || !prev) return null;
+  const tab = SHARED.has(prev.name) ? (prevOrigin?.tab ?? null) : tabOf(prev);
+  return { tab, label: backLabel(prev) };
+}
+
+let origin: Origin | null = null;
+if (typeof window !== "undefined") {
+  // Registered when the module loads, so it runs before React re-renders for the same change.
+  let last: Route = parseRoute(window.location.hash);
+  window.addEventListener("hashchange", () => {
+    const now = parseRoute(window.location.hash);
+    if (now.name !== last.name || JSON.stringify(now) !== JSON.stringify(last)) origin = nextOrigin(last, now, origin);
+    last = now;
+  });
+}
+
+/** Where the current gym or person screen was opened from (null if it was not, or it is not such a screen). */
+export function useOrigin(): Origin | null {
+  return useSyncExternalStore(subscribe, () => origin);
 }
 
 function subscribe(cb: () => void): () => void {
@@ -133,10 +226,12 @@ export const paths = {
   },
   workout: (id: string) => `/workout/${id}`,
   detail: (id: string) => `/history/${id}`,
+  editWorkout: (id: string) => `/history/${id}/edit`,
   gym: (id: string) => `/gyms/${id}`,
   person: (id: string) => `/people/${id}`,
   friendWorkout: (id: string, workoutId: string) => `/people/${id}/workouts/${workoutId}`,
   notifications: "/notifications",
   reports: "/reports",
   adminPeople: "/admin/people",
+  chains: "/admin/chains",
 };

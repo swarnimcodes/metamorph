@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CreateGym } from "../components/CreateGym";
 import { ExternalLink } from "../components/ExternalLink";
 import { PersonRow, RequestRow } from "../components/PersonRow";
 import { Sheet } from "../components/Sheet";
-import { directionsUrl, gymLine } from "../lib/gyms";
-import { useBlocked, useFriendRequests, useFriends, usePeopleSearch, useUnreadCount } from "../lib/queries";
+import { formatDate } from "../lib/format";
+import { directionsUrl, gymLine, gymPlace, visitedGyms } from "../lib/gyms";
+import { useBlocked, useFriendRequests, useFriends, useHistory, usePeopleSearch, useUnreadCount } from "../lib/queries";
 import { useGymSearch } from "../lib/useGymSearch";
 import { navigate, paths } from "../router";
 import { SkeletonPeople, SkeletonRows } from "../components/Skeleton";
@@ -132,6 +133,13 @@ function GymsSection() {
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
   const { found, loading, reload } = useGymSearch(q);
+  const history = useHistory();
+  // Visit counts come from the workout history, so read all of it (a few small pages).
+  useEffect(() => {
+    if (history.hasMore && !history.loadingMore) history.loadMore();
+  }, [history.hasMore, history.loadingMore, history.items.length]);
+  const mine = visitedGyms(history.items);
+  const showMine = !q.trim() && mine.length > 0;
 
   return (
     <>
@@ -145,13 +153,38 @@ function GymsSection() {
           <input type="search" data-shortcut="/" title="Search (/)" placeholder="Search by name, area or city" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
         </label>
 
+        {showMine && (
+          <>
+            <h3 className="section-label">Your gyms</h3>
+            <ul className="rows card gym-grid" aria-label="Your gyms">
+              {mine.map(({ gym, visits: n, last }) => (
+                <li key={gym.id} className="gym-row">
+                  <button className="gym-main gym-link" onClick={() => navigate(paths.gym(gym.id))} aria-label={`${gym.name}, open gym`}>
+                    <span className="card-title">{gym.name}</span>
+                    <span className="dim small">{gymPlace(gym) || "—"}</span>
+                  </button>
+                  <span className="gym-visits">
+                    <strong>{n}</strong> {n === 1 ? "visit" : "visits"}
+                    <span className="dim small">last {formatDate(last)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <h3 className="section-label">All gyms</h3>
+          </>
+        )}
         {found.length > 0 && (
           <ul className="rows card gym-grid" aria-busy={loading} aria-label="Gyms">
             {found.map((g) => (
               <li key={g.id} className="gym-row">
                 <button className="gym-main gym-link" onClick={() => navigate(paths.gym(g.id))} aria-label={`${g.name}, open gym`}>
-                  <span className="card-title">{g.name}</span>
-                  <span className="dim small">{gymLine(g) || "—"}</span>
+                  <span className="card-title">
+                    {g.name}
+                    {g.verified && <span className="chip static verified">Verified</span>}
+                  </span>
+                  <span className="dim small">
+                    {gymLine(g) || "—"}
+                  </span>
                 </button>
                 <ExternalLink className="btn small-btn" href={directionsUrl(g)} aria-label={`Directions to ${g.name}`}>
                   Directions

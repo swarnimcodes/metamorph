@@ -11,7 +11,7 @@ import { directionsUrl } from "../lib/gyms";
 import { gymEdited } from "../lib/invalidate";
 import { useGym, useGymHistory } from "../lib/queries";
 import { toastError } from "../lib/toast";
-import { navigate, paths } from "../router";
+import { navigate, paths, useOrigin } from "../router";
 import { errMsg } from "../stores/auth";
 import { SkeletonDetail } from "../components/Skeleton";
 
@@ -23,6 +23,7 @@ export function GymPage({ id }: { id: string }) {
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const origin = useOrigin();
   const back = () => (window.history.length > 1 ? window.history.back() : navigate(paths.social));
 
   /** Runs a moderation action; whatever happens, the page and everything that names the gym are re-checked. */
@@ -50,7 +51,7 @@ export function GymPage({ id }: { id: string }) {
 
   return (
     <main className="screen medium">
-      <button className="btn quiet back" onClick={back}>‹ Back</button>
+      <button className="btn quiet back" onClick={back}>‹ {origin?.label ?? "Social"}</button>
       {error && (
         <div className="stack">
           <p className="error" role="alert">{error}</p>

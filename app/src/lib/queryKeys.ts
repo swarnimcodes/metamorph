@@ -10,7 +10,8 @@ export const keys = {
   },
   stats: {
     all: ["stats"] as const,
-    consistency: () => ["stats", "consistency"] as const,
+    consistency: (weeks?: number, back?: number) =>
+      (weeks === undefined ? ["stats", "consistency"] : ["stats", "consistency", weeks, back ?? 0]) as readonly unknown[],
     exercises: () => ["stats", "exercises"] as const,
     progress: (exerciseId: string, variant: string | null) => ["stats", "progress", exerciseId, variant] as const,
   },
@@ -21,13 +22,15 @@ export const keys = {
     detail: (id: string) => ["gyms", "detail", id] as const,
     history: (id: string) => ["gyms", "history", id] as const,
     chains: () => ["gyms", "chains"] as const,
+    chainList: () => ["gyms", "chainList"] as const,
   },
   people: {
     all: ["people"] as const,
     search: (q: string) => ["people", "search", q] as const,
     profile: (id: string) => ["people", "profile", id] as const,
     workouts: (id: string) => ["people", "workouts", id] as const,
-    consistency: (id: string) => ["people", "consistency", id] as const,
+    consistency: (id: string, weeks?: number, back?: number) =>
+      (weeks === undefined ? ["people", "consistency", id] : ["people", "consistency", id, weeks, back ?? 0]) as readonly unknown[],
     workout: (id: string, workoutId: string) => ["people", "workout", id, workoutId] as const,
   },
   friends: {
