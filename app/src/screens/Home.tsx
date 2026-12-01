@@ -72,10 +72,12 @@ export function Home() {
           <h1>Train</h1>
           {!pending && <p className="dim">{plural(thisWeek, "workout")} this week</p>}
         </div>
-        {startButton}
       </header>
 
-      <button className="btn quiet" onClick={() => setPastOpen(true)}>+ Add a past workout</button>
+      <div className="start-row">
+        {startButton}
+        <button className="btn" onClick={() => setPastOpen(true)} aria-label="Add a past workout">+ Past workout</button>
+      </div>
       <Sheet open={pastOpen} onOpenChange={setPastOpen} title="Add a past workout">
         {pastOpen && <PastWorkoutForm busy={starting} onSubmit={(s, e) => void addPast(s, e)} />}
       </Sheet>

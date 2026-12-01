@@ -108,11 +108,6 @@ export function Heatmap({ data, unit, cell = 12 }: { data: Consistency; unit: Un
         <p className="small heat-readout" aria-live="polite">
           {selectedDay ? describe(selectedDay, unit) : <span className="dim">Select a day for details.</span>}
         </p>
-        <div className="heat-key dim small" aria-hidden="true">
-          Less
-          {[0, 1, 2, 3].map((l) => <span key={l} className="heat-swatch" data-level={l} />)}
-          More
-        </div>
       </div>
     </div>
   );

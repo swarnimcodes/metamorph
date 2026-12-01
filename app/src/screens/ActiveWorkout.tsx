@@ -45,7 +45,7 @@ export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean
   if (!workout) {
     return (
       <main className="screen">
-        <button className="btn quiet back" onClick={() => navigate(leave)}>{edit ? "‹ Workout" : "‹ Train"}</button>
+        <button className="btn quiet back" onClick={() => navigate(leave, { replace: edit })}>{edit ? "‹ Workout" : "‹ Train"}</button>
         {error ? (
           <p className="error" role="alert">
             {error} <button className="link" onClick={() => void load(id)}>Retry</button>
@@ -80,7 +80,7 @@ export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean
     <main className="screen with-bar">
       <header className="workout-head">
         <div className="head-row">
-          <button className="btn quiet back" onClick={() => navigate(leave)}>{edit ? "‹ Workout" : "‹ Train"}</button>
+          <button className="btn quiet back" onClick={() => navigate(leave, { replace: edit })}>{edit ? "‹ Workout" : "‹ Train"}</button>
           {edit ? <span className="timer dim">Editing</span> : <ElapsedTimer startedAt={workout.started_at} />}
         </div>
         <TitleField key={workout.id} value={workout.title ?? ""} onCommit={(t) => void rename(t)} />
@@ -114,7 +114,7 @@ export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean
 
       <div className="bar">
         {edit ? (
-          <button className="btn primary big" onClick={() => navigate(leave)}>Done</button>
+          <button className="btn primary big" onClick={() => navigate(leave, { replace: edit })}>Done</button>
         ) : (
           <button className="btn primary big" onClick={onFinish} disabled={busy}>Finish workout</button>
         )}

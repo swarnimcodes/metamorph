@@ -38,7 +38,7 @@ export function WorkoutDetail({ id }: { id: string }) {
         <>
           <WorkoutView w={w} unit={unit} progressFrom={paths.detail(id)} />
 
-          <button className="btn" onClick={() => navigate(paths.editWorkout(id))}>Edit workout</button>
+          <button className="btn" onClick={() => navigate(paths.editWorkout(id), { replace: true })}>Edit workout</button>
           <div className="delete-row">
             <button className="btn quiet danger-text" onClick={() => setConfirm(true)}>Delete workout</button>
           </div>
