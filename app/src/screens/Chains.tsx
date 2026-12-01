@@ -3,7 +3,7 @@ import { api } from "../api/client";
 import type { GymChain } from "../api/types";
 import { Confirm, Sheet } from "../components/Sheet";
 import { gymChanged } from "../lib/invalidate";
-import { useChainList } from "../lib/queries";
+import { useChainList, useChainRequests } from "../lib/queries";
 import { toastError, toastInfo } from "../lib/toast";
 import { navigate, paths } from "../router";
 import { errMsg, useAuth } from "../stores/auth";
@@ -13,6 +13,7 @@ export function Chains() {
   const me = useAuth((s) => s.user);
   const staff = me?.role !== undefined && me.role !== "user";
   const { chains, loading, error } = useChainList(staff);
+  const { requests } = useChainRequests(staff);
   const [name, setName] = useState("");
   const [renaming, setRenaming] = useState<GymChain | null>(null);
   const [removing, setRemoving] = useState<GymChain | null>(null);
@@ -62,6 +63,38 @@ export function Chains() {
         </label>
         <button className="btn primary" disabled={busy || !name.trim()}>Add</button>
       </form>
+
+      {requests.length > 0 && (
+        <section className="stack-sm" aria-label="Requests">
+          <h2 className="section-label">Asked for</h2>
+          <ul className="card people-list">
+            {requests.map((r) => (
+              <li key={r.id} className="person-row">
+                <span className="person-main static">
+                  <span className="person-text">
+                    <span className="card-title">{r.name}</span>
+                    <span className="dim small">from {r.display_name || `@${r.username}`}</span>
+                  </span>
+                </span>
+                <button
+                  className="btn small-btn"
+                  disabled={busy}
+                  onClick={() => void run(async () => `Added ${(await api.approveChainRequest(r.id)).name}`, "Couldn't add the chain")}
+                >
+                  Add
+                </button>
+                <button
+                  className="btn quiet small-btn"
+                  disabled={busy}
+                  onClick={() => void run(async () => { await api.declineChainRequest(r.id); return `Declined ${r.name}`; }, "Couldn't decline it")}
+                >
+                  Decline
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {error && <p className="error" role="alert">{error}</p>}
       {chains.length > 0 && (

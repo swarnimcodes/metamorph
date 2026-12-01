@@ -2,7 +2,7 @@ import { isTauri } from "../lib/platform";
 import { clearSession, loadSession, saveSession } from "./tokenStorage";
 import type {
   AdminUser, BodyWeightEntry, Consistency, Exercise, ExerciseProgress, StatsExercise, GoogleLoginResult, GoogleSignupBody, FriendRequests, FriendWorkout, Gym, GymDetail, GymEdit, GymUpdate, LastSession, Likes, Notifications, Person, PersonProfile, Relationship, Report, LoginResponse, Me, MeUpdate, NewGym, SetInput, Tag, UnitSystem, UsernameAvailability, Workout,
-  WorkoutExercise, WorkoutSet, WorkoutSummary, GymChain } from "./types";
+  WorkoutExercise, WorkoutSet, WorkoutSummary, GymChain, GymChainRequest } from "./types";
 
 export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -207,6 +207,10 @@ export const api = {
   createGymChain: (name: string) => request<GymChain>("POST", "/gym-chains", { body: { name } }),
   renameGymChain: (id: string, name: string) => request<GymChain>("PATCH", `/gym-chains/${id}`, { body: { name } }),
   deleteGymChain: (id: string) => request<void>("DELETE", `/gym-chains/${id}`),
+  requestGymChain: (name: string) => request<GymChainRequest>("POST", "/gym-chain-requests", { body: { name } }),
+  chainRequests: () => request<GymChainRequest[]>("GET", "/gym-chain-requests"),
+  approveChainRequest: (id: string) => request<GymChain>("POST", `/gym-chain-requests/${id}/approve`),
+  declineChainRequest: (id: string) => request<void>("DELETE", `/gym-chain-requests/${id}`),
 
   // ---- social ----
   searchPeople: (q: string) => request<Person[]>("GET", "/people", { query: { q } }),

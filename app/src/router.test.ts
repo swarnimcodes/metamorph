@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backLabel, nextOrigin, parseRoute, paths, shouldAnimate, tabOf } from "./router";
+import { backLabel, cameFrom, nextOrigin, nextTrail, parseRoute, paths, shouldAnimate, tabOf } from "./router";
 
 const WORKOUT = "01a18388-81e5-7110-ac64-dc7d9eefe3bc";
 const EXERCISE = "01a18392-f771-7406-a324-829efd0fdf1f";
@@ -78,5 +78,28 @@ describe("where a gym or person screen was opened from", () => {
     expect(tabOf(at(paths.exercise(EXERCISE, null)))).toBe("progress");
     expect(tabOf(at(paths.gym("g1")))).toBeNull();
     expect(backLabel(at(paths.home))).toBe("Train");
+  });
+});
+
+describe("the trail of screens", () => {
+  const w = `#${paths.workout(WORKOUT)}`;
+
+  it("steps back over the screen it came from instead of stacking it", () => {
+    let t = nextTrail([], "#/", false);
+    t = nextTrail(t, w, false);
+    expect(t).toEqual(["#/", w]);
+    expect(cameFrom(t, paths.home)).toBe(true);
+    expect(nextTrail(t, "#/", false)).toEqual(["#/"]); // the back button
+  });
+
+  it("replaces the top entry when a screen replaces itself", () => {
+    const t = nextTrail(["#/", w], `#${paths.detail(WORKOUT)}`, true);
+    expect(t).toEqual(["#/", `#${paths.detail(WORKOUT)}`]);
+    expect(cameFrom(t, paths.home)).toBe(true);
+  });
+
+  it("treats an empty hash as home and ignores a repeat", () => {
+    expect(nextTrail(["#/"], "", false)).toEqual(["#/"]);
+    expect(cameFrom(["#/"], paths.home)).toBe(false);
   });
 });

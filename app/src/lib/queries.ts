@@ -162,6 +162,12 @@ export function useChainList(enabled = true) {
   return { chains: query.data ?? [], loading: query.isPending && enabled, error: query.isError ? message(query.error) : null };
 }
 
+/** Chains people asked for, for moderators. */
+export function useChainRequests(enabled = true) {
+  const query = useQuery({ queryKey: keys.gyms.chainRequests(), queryFn: () => api.chainRequests(), enabled });
+  return { requests: query.data ?? [], loading: query.isPending && enabled };
+}
+
 // ---- social ----
 
 /** People search, debounced; nothing is asked until there are three characters. */

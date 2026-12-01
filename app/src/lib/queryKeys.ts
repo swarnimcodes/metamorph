@@ -23,6 +23,7 @@ export const keys = {
     history: (id: string) => ["gyms", "history", id] as const,
     chains: () => ["gyms", "chains"] as const,
     chainList: () => ["gyms", "chainList"] as const,
+    chainRequests: () => ["gyms", "chainRequests"] as const,
   },
   people: {
     all: ["people"] as const,

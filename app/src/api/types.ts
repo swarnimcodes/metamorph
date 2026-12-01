@@ -18,6 +18,8 @@ export interface Me {
   timezone: string;
   /** What the account may do to the shared gym directory. Granted by an operator; the app never sets it. */
   role: Role;
+  /** When the account was made. */
+  created_at: string;
 }
 
 export interface LoginResponse {
@@ -177,6 +179,15 @@ export interface GymChain {
   id: string;
   name: string;
   gyms: number;
+}
+
+/** A chain somebody asked to have added; moderators see who asked. */
+export interface GymChainRequest {
+  id: string;
+  name: string;
+  created_at: string;
+  username: string;
+  display_name: string;
 }
 
 export interface NewGym {

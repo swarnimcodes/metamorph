@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import { api } from "../api/client";
 import type { Gym, GymUpdate } from "../api/types";
 import { cityOptions, loadCities, loadCountries, loadStates, stateCode, type CitiesByState } from "../lib/geo";
 import { useGymChains } from "../lib/queries";
 import type { Option } from "../lib/typeahead";
-import { useAuth } from "../stores/auth";
+import { toastError, toastInfo } from "../lib/toast";
+import { errMsg, useAuth } from "../stores/auth";
 import { Typeahead } from "./Typeahead";
 
 /** What the form edits: every field is a string; blank means "none". */
@@ -107,7 +109,7 @@ export function GymForm({ value, onChange }: { value: GymFormValues; onChange: (
         onChange={(chain) => set({ chain })}
         placeholder={staff ? "e.g. Cult, Gold's Gym (new names are added)" : "Pick a chain"}
       />
-      {!staff && chains.length > 0 && <p className="dim small">Not listed? Leave it blank: a moderator can add the chain.</p>}
+      {!staff && <RequestChain />}
       <Typeahead
         label="Country (optional)"
         mode="pick"
@@ -140,5 +142,58 @@ export function GymForm({ value, onChange }: { value: GymFormValues; onChange: (
         <input type="url" inputMode="url" placeholder="https://maps.app.goo.gl/…" value={value.maps_url} onChange={(e) => set({ maps_url: e.target.value })} />
       </label>
     </>
+  );
+}
+
+/** Not on the list: ask a moderator to add the chain. Inline rather than a form, because this sits inside the gym form. */
+function RequestChain() {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function send() {
+    const n = name.trim();
+    if (!n || busy) return;
+    setBusy(true);
+    try {
+      await api.requestGymChain(n);
+      toastInfo(`Asked for ${n}. A moderator will look at it.`);
+      setName("");
+      setOpen(false);
+    } catch (e) {
+      toastError(`Couldn't send the request: ${errMsg(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <p className="dim small">
+        Not listed? Leave it blank, or <button type="button" className="link" onClick={() => setOpen(true)}>ask for the chain</button>.
+      </p>
+    );
+  }
+  return (
+    <div className="chain-add">
+      <label className="field">
+        <span className="sr-only">Chain to ask for</span>
+        <input
+          value={name}
+          maxLength={200}
+          autoFocus
+          autoComplete="off"
+          placeholder="Chain name, e.g. Gold's Gym"
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void send();
+            }
+          }}
+        />
+      </label>
+      <button type="button" className="btn" disabled={busy || !name.trim()} onClick={() => void send()}>Ask</button>
+    </div>
   );
 }

@@ -64,6 +64,7 @@ export function You() {
             {user && user.role !== "user" && <span className="chip static role"> {user.role}</span>}
           </p>
           {summary && <p className="small">{summary}</p>}
+          {user?.created_at && <p className="dim small">Member since {memberSince(user.created_at)}</p>}
         </div>
       </header>
 
@@ -139,4 +140,9 @@ export function You() {
       </p>
     </main>
   );
+}
+
+/** "November 2026": when the account was made, to the month. */
+function memberSince(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { month: "long", year: "numeric" });
 }

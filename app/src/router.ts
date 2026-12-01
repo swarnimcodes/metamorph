@@ -130,8 +130,33 @@ export function nextOrigin(prev: Route | null, now: Route, prevOrigin: Origin | 
   return { tab, label: backLabel(prev) };
 }
 
+/**
+ * The screens this session has been through, newest last, as far as the app can tell. It lets a screen that ends
+ * (a finished workout) go back to the screen before it instead of stacking a second copy of it, so the phone's
+ * back button does not lead back into the screen that just ended.
+ */
+export function nextTrail(trail: string[], hash: string, replaced: boolean): string[] {
+  const h = hash || "#/";
+  if (replaced) return [...trail.slice(0, -1), h];
+  if (trail.length > 1 && trail[trail.length - 2] === h) return trail.slice(0, -1);
+  return trail[trail.length - 1] === h ? trail : [...trail, h];
+}
+
+/** Whether the screen before this one is `path`. */
+export function cameFrom(trail: string[], path: string): boolean {
+  return trail.length > 1 && trail[trail.length - 2] === `#${path}`;
+}
+
+let trail: string[] = [];
+let replacing = false;
+
 let origin: Origin | null = null;
 if (typeof window !== "undefined") {
+  trail = [window.location.hash || "#/"];
+  window.addEventListener("hashchange", () => {
+    trail = nextTrail(trail, window.location.hash, replacing);
+    replacing = false;
+  });
   // Registered when the module loads, so it runs before React re-renders for the same change.
   let last: Route = parseRoute(window.location.hash);
   window.addEventListener("hashchange", () => {
@@ -172,7 +197,10 @@ type ViewTransitionDocument = Document & { startViewTransition?: (update: () => 
 export function navigate(path: string, opts: { replace?: boolean } = {}): void {
   const target = `#${path}`;
   const apply = () => {
-    if (opts.replace) window.location.replace(target);
+    if (opts.replace) {
+      replacing = window.location.hash !== target;
+      window.location.replace(target);
+    }
     else window.location.hash = target;
   };
   const doc = document as ViewTransitionDocument;
@@ -199,6 +227,15 @@ export function navigate(path: string, opts: { replace?: boolean } = {}): void {
         apply();
       }),
   );
+}
+
+/**
+ * Leave a screen that is over for the one before it. If that is where the person came from, step back to it, so the
+ * history has no second copy; otherwise (a reload, a link) replace this screen with it.
+ */
+export function leaveTo(path: string): void {
+  if (cameFrom(trail, path)) window.history.back();
+  else navigate(path, { replace: true });
 }
 
 /** Send plain in-app links (`<a href="#/...">`, like the tab bar) through navigate() so they animate too. */

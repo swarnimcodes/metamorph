@@ -13,7 +13,7 @@ import { deviceTimeZone } from "../lib/timezone";
 import { isoToZoned } from "../lib/zonedTime";
 import { exerciseUnit } from "../lib/units";
 import { useNow } from "../lib/useNow";
-import { navigate, paths } from "../router";
+import { leaveTo, navigate, paths } from "../router";
 import { useAuth } from "../stores/auth";
 import { referenceSet, useWorkout } from "../stores/workout";
 import type { UnitSystem, WorkoutExercise } from "../api/types";
@@ -62,14 +62,14 @@ export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean
   async function onFinish() {
     setBusy(true);
     if (await finish()) {
-      navigate(paths.home);
+      leaveTo(paths.home);
     } else setBusy(false);
   }
 
   async function onDiscard() {
     setBusy(true);
     if (await discard()) {
-      navigate(paths.home);
+      leaveTo(paths.home);
     } else {
       setBusy(false);
       setConfirmDiscard(false);
