@@ -1,13 +1,16 @@
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { useState } from "react";
+import { Avatar } from "../components/Avatar";
 import { DeleteAccountSheet } from "../components/DeleteAccountSheet";
 import { ExternalLink } from "../components/ExternalLink";
 import { BUILD_LABEL } from "../lib/build";
 import { PRIVACY_URL } from "../lib/links";
 import type { UnitSystem } from "../api/types";
 import { haptic, hapticsAvailable, hapticsEnabled, setHapticsEnabled } from "../lib/haptics";
-import { toastError } from "../lib/toast";
+import { plural } from "../lib/format";
+import { useConsistency } from "../lib/queries";
+import { toastError, toastInfo } from "../lib/toast";
 import { navigate, paths } from "../router";
 import { errMsg, useAuth } from "../stores/auth";
 
@@ -23,6 +26,20 @@ export function You() {
   const [busy, setBusy] = useState(false);
   const [buzz, setBuzz] = useState(hapticsEnabled());
   const [deleting, setDeleting] = useState(false);
+  // Your last year, from the same calendar the Progress screen draws.
+  const { data: year } = useConsistency(52);
+  const summary = year
+    ? [plural(year.totals.workouts, "workout") + " this year", year.streak.current_weeks > 0 ? `${year.streak.current_weeks} week streak` : null].filter(Boolean).join(" · ")
+    : null;
+
+  async function copyBuild() {
+    try {
+      await navigator.clipboard.writeText(`Metamorph ${BUILD_LABEL}`);
+      toastInfo("Version copied");
+    } catch {
+      toastError("Couldn't copy the version");
+    }
+  }
 
   async function choose(next: UnitSystem) {
     if (!user || next === user.unit_system) return;
@@ -38,13 +55,18 @@ export function You() {
 
   return (
     <main className="screen">
-      <header className="stack-sm">
-        <h1>You</h1>
-        <p className="dim">
-          {user?.display_name}{user?.username && ` · @${user.username}`}
-          {user && user.role !== "user" && <span className="chip static role"> {user.role}</span>}
-        </p>
+      <header className="profile-head">
+        <Avatar name={user?.display_name ?? ""} url={user?.avatar_url} size={72} />
+        <div className="stack-sm">
+          <h1>{user?.display_name ?? "You"}</h1>
+          <p className="dim">
+            {user?.username && `@${user.username}`}
+            {user && user.role !== "user" && <span className="chip static role"> {user.role}</span>}
+          </p>
+          {summary && <p className="small">{summary}</p>}
+        </div>
       </header>
+
       <section className="card stack" aria-label="Units">
         <h2>Weight units</h2>
         <ToggleGroup
@@ -60,7 +82,7 @@ export function You() {
             </Toggle>
           ))}
         </ToggleGroup>
-        <p className="dim small">Weights are stored in kg and converted for display.</p>
+        <p className="dim small">Used for your charts and totals. Each exercise can still be logged in either unit.</p>
       </section>
 
       {hapticsAvailable() && (
@@ -96,19 +118,25 @@ export function You() {
         </section>
       )}
 
-      <button className="btn danger-text" onClick={logout}>Log out</button>
-
-      <section className="stack danger-zone" aria-labelledby="delete-h">
-        <h2 id="delete-h">Delete account</h2>
-        <p className="dim small">Permanently removes your account and all of your data.</p>
-        <button className="btn danger-text" onClick={() => setDeleting(true)}>Delete my account…</button>
+      <section className="card stack" aria-label="Account">
+        <h2>Account</h2>
+        <button className="btn" onClick={logout}>Log out</button>
+        <details className="danger-details">
+          <summary>Delete account…</summary>
+          <div className="stack">
+            <p className="dim small">Permanently removes your account and all of your data. This can't be undone.</p>
+            <button className="btn danger-text" onClick={() => setDeleting(true)}>Delete my account…</button>
+          </div>
+        </details>
       </section>
       <DeleteAccountSheet open={deleting} onOpenChange={setDeleting} />
 
       <p className="dim small legal">
         <ExternalLink href={PRIVACY_URL}>Privacy policy</ExternalLink>
       </p>
-      <p className="dim small build-info">Metamorph {BUILD_LABEL}</p>
+      <p className="dim small build-info">
+        <button className="link-quiet" onClick={() => void copyBuild()} aria-label={`Metamorph ${BUILD_LABEL}. Copy`}>Metamorph {BUILD_LABEL}</button>
+      </p>
     </main>
   );
 }

@@ -720,7 +720,7 @@ details > summary { cursor: pointer; padding: var(--space-2) 0; }
 .chain-add .field { flex: 1; min-width: 0; }
 
 .workout-summary { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-weight: 550; }
-.danger-zone { margin-top: var(--space-6, 2rem); padding-top: var(--space-4); border-top: 1px solid var(--border); display: flex; justify-content: center; }
+.delete-row { margin-top: var(--space-6, 2rem); padding-top: var(--space-4); border-top: 1px solid var(--border); display: flex; justify-content: center; }
 .gym-actions { gap: var(--space-3); }
 
 .cw-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
@@ -742,3 +742,12 @@ details > summary { cursor: pointer; padding: var(--space-2) 0; }
 
 .times-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .chip.when { align-self: flex-start; }
+
+/* The delete option stays folded away until asked for, so it is not next to Log out. */
+.danger-details { border-top: 1px solid var(--border); padding-top: var(--space-3); }
+.danger-details summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; color: var(--text-dim); font-size: 0.9375rem; list-style: none; }
+.danger-details summary::-webkit-details-marker { display: none; }
+.danger-details[open] summary { color: var(--danger); }
+.danger-details .stack { margin-top: var(--space-2); }
+.danger-details .btn { align-self: flex-start; }
+.link-quiet { background: none; border: 0; padding: var(--space-2); color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
