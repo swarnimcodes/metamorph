@@ -1,55 +1,135 @@
 // Metric selection, series extraction and value formatting for exercise progress.
-import type { ExerciseKind, ProgressPoint, UnitSystem } from "../api/types";
+// Every figure on a chart is something that was actually logged: no estimates.
+import type { ExerciseKind, ProgressPoint, ProgressSet, UnitSystem } from "../api/types";
 import { kgToDisplay, weightLabel } from "./units";
 
 export type MetricId =
-  | "e1rm" | "top_weight" | "relative" | "volume"
-  | "total_reps" | "top_reps"
+  | "top_weight" | "best_set"
+  | "top_reps" | "total_reps"
   | "best_time" | "total_time"
   | "best_distance" | "total_distance";
 
-export type Quantity = "weight" | "reps" | "time" | "distance" | "ratio";
+export type Quantity = "weight" | "load" | "reps" | "time" | "distance";
+
+/** One session's figure for a metric. */
+export interface Reading {
+  /** In display units (lb for imperial weights); time in s, distance in m. */
+  value: number;
+  /** Decides between equal values: the reps done at the heaviest weight. */
+  tie?: number;
+  /** What was done, e.g. "25 kg × 6". */
+  text: string;
+  /** The longer form for the line under the chart, where it says more than `text`. */
+  readout?: string;
+}
 
 export interface MetricDef {
   id: MetricId;
   label: string;
+  /** What the chart shows, in words. */
+  caption: (unit: UnitSystem) => string;
   quantity: Quantity;
   /** Totals start the y axis at 0; "best" metrics do not need to. */
   zeroBased: boolean;
-  get: (p: ProgressPoint) => number | null;
+  /** Whether the highest session is worth listing as a record. */
+  record: boolean;
+  read: (p: ProgressPoint, unit: UnitSystem) => Reading | null;
 }
 
-const M: Record<Exclude<MetricId, "relative">, MetricDef> = {
-  e1rm: { id: "e1rm", label: "Est. 1RM", quantity: "weight", zeroBased: false, get: (p) => p.best_e1rm_kg },
-  top_weight: { id: "top_weight", label: "Top weight", quantity: "weight", zeroBased: false, get: (p) => p.top_weight_kg },
-  volume: { id: "volume", label: "Volume", quantity: "weight", zeroBased: true, get: (p) => p.volume_kg },
-  total_reps: { id: "total_reps", label: "Total reps", quantity: "reps", zeroBased: true, get: (p) => p.total_reps },
-  top_reps: { id: "top_reps", label: "Top reps", quantity: "reps", zeroBased: false, get: (p) => p.top_reps },
-  best_time: { id: "best_time", label: "Best time", quantity: "time", zeroBased: false, get: (p) => p.best_duration_s },
-  total_time: { id: "total_time", label: "Total time", quantity: "time", zeroBased: true, get: (p) => p.total_duration_s },
-  best_distance: { id: "best_distance", label: "Best distance", quantity: "distance", zeroBased: false, get: (p) => p.best_distance_m },
-  total_distance: { id: "total_distance", label: "Total distance", quantity: "distance", zeroBased: true, get: (p) => p.total_distance_m },
+/** The set with the most weight; of several at that weight, the one with the most reps. */
+export function heaviestSet(sets: ProgressSet[]): ProgressSet | null {
+  let best: ProgressSet | null = null;
+  for (const s of sets) {
+    if (s.weight_kg === null) continue;
+    if (!best || s.weight_kg > best.weight_kg! || (s.weight_kg === best.weight_kg && (s.reps ?? 0) > (best.reps ?? 0))) best = s;
+  }
+  return best;
+}
+
+/** The set with the largest weight × reps; of equal ones, the heavier. */
+export function bestSet(sets: ProgressSet[]): ProgressSet | null {
+  let best: ProgressSet | null = null;
+  let top = 0;
+  for (const s of sets) {
+    if (s.weight_kg === null || s.reps === null) continue;
+    const load = s.weight_kg * s.reps;
+    if (load <= 0) continue;
+    if (!best || load > top || (load === top && s.weight_kg > best.weight_kg!)) {
+      best = s;
+      top = load;
+    }
+  }
+  return best;
+}
+
+const weightText = (display: number, unit: UnitSystem) => formatValue(display, "weight", unit);
+
+function plain(value: number | null, quantity: Quantity, unit: UnitSystem): Reading | null {
+  return value === null ? null : { value, text: formatValue(value, quantity, unit) };
+}
+
+function heaviest(prefix: "" | "+") {
+  return (p: ProgressPoint, unit: UnitSystem): Reading | null => {
+    const s = heaviestSet(p.set_list);
+    if (!s) return null;
+    const value = kgToDisplay(s.weight_kg, unit)!;
+    return { value, tie: s.reps ?? 0, text: `${prefix}${weightText(value, unit)}${s.reps === null ? "" : ` × ${s.reps}`}` };
+  };
+}
+
+function heaviestMetric(label: string, caption: string, prefix: "" | "+"): MetricDef {
+  return {
+    id: "top_weight", label, quantity: "weight", zeroBased: false, record: true,
+    caption: (u) => `${caption} each session (${weightLabel(u)})`,
+    read: heaviest(prefix),
+  };
+}
+
+const HEAVIEST = heaviestMetric("Heaviest weight", "Heaviest weight lifted", "");
+const ADDED = heaviestMetric("Added weight", "Most weight added", "+");
+
+const BEST_SET: MetricDef = {
+  id: "best_set", label: "Best set", quantity: "load", zeroBased: false, record: true,
+  caption: (u) => `Best set each session: weight × reps (${weightLabel(u)})`,
+  read: (p, unit) => {
+    const s = bestSet(p.set_list);
+    if (!s) return null;
+    const weight = kgToDisplay(s.weight_kg, unit)!;
+    const value = Math.round(weight * s.reps! * 100) / 100;
+    const text = `${weightText(weight, unit)} × ${s.reps}`;
+    return { value, text, readout: `${text} = ${formatValue(value, "load", unit)}` };
+  },
 };
 
+function simple(
+  id: MetricId, label: string, caption: string, quantity: Quantity, total: boolean, get: (p: ProgressPoint) => number | null,
+): MetricDef {
+  return { id, label, quantity, zeroBased: total, record: !total, caption: () => caption, read: (p, unit) => plain(get(p), quantity, unit) };
+}
+
+const TOP_REPS = simple("top_reps", "Most reps", "Most reps in one set each session", "reps", false, (p) => p.top_reps);
+const TOTAL_REPS = simple("total_reps", "Total reps", "All reps in the session", "reps", true, (p) => p.total_reps);
+const BEST_TIME = simple("best_time", "Longest", "Longest single set each session", "time", false, (p) => p.best_duration_s);
+const TOTAL_TIME = simple("total_time", "Total time", "All time in the session", "time", true, (p) => p.total_duration_s);
+const BEST_DISTANCE = simple("best_distance", "Longest", "Longest single set each session", "distance", false, (p) => p.best_distance_m);
+const TOTAL_DISTANCE = simple("total_distance", "Total distance", "All distance in the session", "distance", true, (p) => p.total_distance_m);
+
+/** The charts offered for an exercise; the first is shown to begin with. */
 export function metricsFor(kind: ExerciseKind, points: ProgressPoint[]): MetricDef[] {
   switch (kind) {
     case "weight_reps":
-      return [M.e1rm, M.top_weight, M.volume];
+      return [HEAVIEST, BEST_SET];
     case "bodyweight_reps":
-      return points.some((p) => p.top_weight_kg !== null)
-        ? [M.total_reps, M.top_reps, M.top_weight]
-        : [M.total_reps, M.top_reps];
+      return points.some((p) => p.top_weight_kg !== null) ? [TOP_REPS, TOTAL_REPS, ADDED] : [TOP_REPS, TOTAL_REPS];
     case "duration":
-      return [M.best_time, M.total_time];
+      return [BEST_TIME, TOTAL_TIME];
     case "distance":
-      return [M.best_distance, M.total_distance];
+      return [BEST_DISTANCE, TOTAL_DISTANCE];
   }
 }
 
-export interface SeriesPoint {
+export interface SeriesPoint extends Reading {
   date: string;
-  /** In display units (lb for imperial weights); time in s, distance in m. */
-  value: number;
   point: ProgressPoint;
 }
 
@@ -57,22 +137,57 @@ export interface SeriesPoint {
 export function seriesFor(points: ProgressPoint[], metric: MetricDef, unit: UnitSystem): SeriesPoint[] {
   const out: SeriesPoint[] = [];
   for (const point of points) {
-    const raw = metric.get(point);
-    if (raw === null || raw === undefined) continue;
-    const value = metric.quantity === "weight" ? kgToDisplay(raw, unit) : raw;
-    if (value === null) continue;
-    out.push({ date: point.date, value, point });
+    const reading = metric.read(point, unit);
+    if (reading) out.push({ ...reading, date: point.date, point });
   }
   return out;
 }
 
-/** Index of the best (highest) value; the earliest wins a tie. */
-export function bestIndex(series: { value: number }[]): number | null {
+/** Index of the best entry: highest value, then highest tie-break; the earliest wins what is left. */
+export function bestIndex(series: { value: number; tie?: number }[]): number | null {
   let best: number | null = null;
   series.forEach((s, i) => {
-    if (best === null || s.value > series[best].value) best = i;
+    const b = best === null ? null : series[best];
+    if (!b || s.value > b.value || (s.value === b.value && (s.tie ?? 0) > (b.tie ?? 0))) best = i;
   });
   return best;
+}
+
+export interface RecordRow {
+  label: string;
+  value: string;
+  date: string;
+}
+
+/** The best session for each metric that has a "best". */
+export function recordsFor(points: ProgressPoint[], metrics: MetricDef[], unit: UnitSystem): RecordRow[] {
+  const rows: RecordRow[] = [];
+  for (const m of metrics) {
+    if (!m.record) continue;
+    const series = seriesFor(points, m, unit);
+    const i = bestIndex(series);
+    if (i !== null) rows.push({ label: m.label, value: series[i].readout ?? series[i].text, date: series[i].date });
+  }
+  return rows;
+}
+
+/** A session's sets, short enough for a table cell: "20×10, 25×6". Weights are in the user's unit. */
+export function setsText(kind: ExerciseKind, sets: ProgressSet[], unit: UnitSystem): string {
+  const parts = sets.map((s) => {
+    switch (kind) {
+      case "weight_reps":
+      case "bodyweight_reps": {
+        const weight = s.weight_kg === null ? null : `${kind === "bodyweight_reps" ? "+" : ""}${trim(kgToDisplay(s.weight_kg, unit)!, 2)}`;
+        if (s.reps === null) return weight;
+        return weight === null ? `${s.reps}` : `${weight}×${s.reps}`;
+      }
+      case "duration":
+        return s.duration_s === null ? null : formatTime(s.duration_s);
+      case "distance":
+        return s.distance_m === null ? null : formatDistance(s.distance_m);
+    }
+  });
+  return parts.filter(Boolean).join(", ") || "—";
 }
 
 const trim = (v: number, d: number): string => Number(v.toFixed(d)).toLocaleString("en-US", { maximumFractionDigits: d });
@@ -94,15 +209,14 @@ export function formatDistance(m: number): string {
 export function formatValue(v: number, q: Quantity, unit: UnitSystem): string {
   switch (q) {
     case "weight":
-      return `${trim(v, v >= 100 ? 0 : 1)} ${weightLabel(unit)}`;
+    case "load":
+      return `${trim(v, 2)} ${weightLabel(unit)}`;
     case "reps":
       return `${trim(v, 0)} ${v === 1 ? "rep" : "reps"}`;
     case "time":
       return formatTime(v);
     case "distance":
       return formatDistance(v);
-    case "ratio":
-      return `${trim(v, 2)}× BW`;
   }
 }
 
@@ -110,6 +224,7 @@ export function formatValue(v: number, q: Quantity, unit: UnitSystem): string {
 export function formatTick(v: number, q: Quantity): string {
   switch (q) {
     case "weight":
+    case "load":
       return trim(v, 1);
     case "reps":
       return trim(v, 0);
@@ -117,8 +232,6 @@ export function formatTick(v: number, q: Quantity): string {
       return formatTime(v);
     case "distance":
       return v >= 1000 ? `${trim(v / 1000, 2)} km` : `${trim(v, 0)} m`;
-    case "ratio":
-      return trim(v, 2);
   }
 }
 

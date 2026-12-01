@@ -2,10 +2,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatDay } from "../lib/format";
 import { linear, nearestIndex, timeTicks, yScale } from "../lib/chart";
 import { parseDate } from "../lib/heatmap";
+import { bestIndex } from "../lib/progress";
 
 export interface ChartPoint {
   date: string;
   value: number;
+  /** Decides which of two equal values is the best. */
+  tie?: number;
+  /** Shown instead of the formatted value on the chart, e.g. the set behind the number. */
+  text?: string;
+  /** Shown instead of `text` in the line under the chart. */
+  readout?: string;
 }
 
 interface Props {
@@ -47,13 +54,7 @@ export function LineChart({ points, zeroBased, formatTick, formatValue, tickUnit
   const [sel, setSel] = useState<number | null>(null);
   const n = points.length;
 
-  const best = useMemo(() => {
-    let b = 0;
-    points.forEach((p, i) => {
-      if (p.value > points[b].value) b = i;
-    });
-    return b;
-  }, [points]);
+  const best = useMemo(() => bestIndex(points) ?? 0, [points]);
 
   const y = useMemo(() => yScale(points.map((p) => p.value), zeroBased, 5, tickUnit), [points, zeroBased, tickUnit]);
   const left = 12 + Math.max(...y.ticks.map((t) => formatTick(t).length), 2) * 6.6;
@@ -80,7 +81,7 @@ export function LineChart({ points, zeroBased, formatTick, formatValue, tickUnit
   const bestAbove = sy(points[best]?.value ?? 0) > 26;
   const last = n - 1;
   const lastAbove = last === best ? bestAbove : sy(points[last]?.value ?? 0) < innerBottom - 26 ? false : true;
-  const lastClash = showBest && last !== best && Math.abs(xs[last] - xs[best]) < 90 && lastAbove === bestAbove;
+  const lastClash = showBest && last !== best && Math.abs(xs[last] - xs[best]) < 130 && lastAbove === bestAbove;
 
   function onKeyDown(e: React.KeyboardEvent) {
     const cur = sel ?? n - 1;
@@ -99,6 +100,7 @@ export function LineChart({ points, zeroBased, formatTick, formatValue, tickUnit
     setSel(nearestIndex(xs, e.clientX - rect.left));
   }
 
+  const text = (p: ChartPoint) => p.text ?? formatValue(p.value);
   const shown = sel !== null ? points[sel] : null;
   const bp = points[best];
 
@@ -108,7 +110,7 @@ export function LineChart({ points, zeroBased, formatTick, formatValue, tickUnit
         className="linechart-focus"
         tabIndex={0}
         role="group"
-        aria-label={`${label}: ${n} ${noun}s.${showBest ? ` Best ${bp ? formatValue(bp.value) + " on " + formatDay(bp.date) : "none"}.` : ""} Use left and right arrow keys to read each ${noun}.`}
+        aria-label={`${label}: ${n} ${noun}s.${showBest ? ` Best ${bp ? text(bp) + " on " + formatDay(bp.date) : "none"}.` : ""} Use left and right arrow keys to read each ${noun}.`}
         onKeyDown={onKeyDown}
         onFocus={() => setSel((s) => s ?? n - 1)}
       >
@@ -139,19 +141,19 @@ export function LineChart({ points, zeroBased, formatTick, formatValue, tickUnit
           {showBest && bp && <circle className="chart-best" cx={xs[best]} cy={sy(bp.value)} r={7} fill="none" />}
           {showBest && bp && (
             <text className="chart-label" {...(() => { const l = labelProps(best, bestAbove); return { x: l.x, y: l.y, textAnchor: l.anchor }; })()}>
-              {`Best ${formatValue(bp.value)}`}
+              {`Best ${text(bp)}`}
             </text>
           )}
           {n > 0 && (!showBest || last !== best) && (
             <text className="chart-label dim" {...(() => { const l = labelProps(last, lastClash ? !lastAbove : lastAbove); return { x: l.x, y: l.y, textAnchor: l.anchor }; })()}>
-              {formatValue(points[last].value)}
+              {text(points[last])}
             </text>
           )}
           {sel !== null && <circle className="chart-sel" cx={xs[sel]} cy={sy(points[sel].value)} r={5} />}
         </svg>
       </div>
       <p className="small chart-readout" aria-live="polite">
-        {shown ? `${formatDay(shown.date)}: ${formatValue(shown.value)}` : <span className="dim">Tap or move along the line to read a {noun}.</span>}
+        {shown ? `${formatDay(shown.date)}: ${shown.readout ?? text(shown)}` : <span className="dim">Tap or move along the line to read a {noun}.</span>}
       </p>
     </div>
   );

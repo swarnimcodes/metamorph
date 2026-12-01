@@ -1,5 +1,4 @@
-import type { BodyWeightEntry, ProgressPoint } from "../api/types";
-import type { SeriesPoint } from "./progress";
+import type { BodyWeightEntry } from "../api/types";
 
 const DAY_MS = 86_400_000;
 /** A weigh-in older than this says nothing about the body at a later workout. */
@@ -50,18 +49,6 @@ export function changeOver(weights: BodyWeightEntry[], days: number): number | n
 
 export function shiftDay(date: string, days: number): string {
   return new Date((dayNumber(date) + days) * DAY_MS).toISOString().slice(0, 10);
-}
-
-/** Estimated 1RM as a multiple of bodyweight on the day, skipping sessions with no usable weigh-in. */
-export function relativeStrength(points: ProgressPoint[], weights: BodyWeightEntry[]): SeriesPoint[] {
-  const out: SeriesPoint[] = [];
-  for (const point of points) {
-    if (point.best_e1rm_kg === null) continue;
-    const bw = weightOn(weights, point.date);
-    if (!bw) continue;
-    out.push({ date: point.date, value: Math.round((point.best_e1rm_kg / Number(bw.weight_kg)) * 100) / 100, point });
-  }
-  return out;
 }
 
 /** Entries from the last `days` days up to `today`; `null` days means everything. */

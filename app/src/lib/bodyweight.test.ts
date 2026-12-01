@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { BodyWeightEntry, ProgressPoint } from "../api/types";
-import { changeOver, relativeStrength, shiftDay, sinceDays, todayIn, trailingAverage, weightOn } from "./bodyweight";
+import type { BodyWeightEntry } from "../api/types";
+import { changeOver, shiftDay, sinceDays, todayIn, trailingAverage, weightOn } from "./bodyweight";
 
 const bw = (date: string, kg: number): BodyWeightEntry => ({ date, weight_kg: kg });
-const session = (date: string, e1rm: number | null): ProgressPoint => ({
-  date, workout_id: date, sets: 3, volume_kg: null, top_weight_kg: null, best_e1rm_kg: e1rm,
-  top_reps: null, total_reps: null, best_duration_s: null, total_duration_s: null, best_distance_m: null, total_distance_m: null,
-});
 
 describe("todayIn", () => {
   it("uses the calendar date in the given timezone, not UTC", () => {
@@ -59,16 +55,6 @@ describe("changeOver", () => {
   it("is null without earlier history", () => {
     expect(changeOver([], 30)).toBeNull();
     expect(changeOver([bw("2026-01-31", 82)], 30)).toBeNull();
-  });
-});
-
-describe("relativeStrength", () => {
-  it("divides the session's 1RM by the bodyweight in force that day", () => {
-    const out = relativeStrength([session("2026-01-12", 120), session("2026-01-02", 100)].reverse(), [bw("2026-01-01", 80), bw("2026-01-10", 100)]);
-    expect(out.map((p) => p.value)).toEqual([1.25, 1.2]);
-  });
-  it("skips sessions without a 1RM or without any prior weigh-in", () => {
-    expect(relativeStrength([session("2026-01-12", null), session("2025-12-01", 100)], [bw("2026-01-01", 80)])).toEqual([]);
   });
 });
 

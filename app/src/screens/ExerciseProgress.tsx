@@ -1,98 +1,41 @@
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { useMemo, useState } from "react";
-import type { ExerciseProgress as Progress, ProgressPoint, ProgressRecords, UnitSystem } from "../api/types";
 import { LineChart } from "../components/LineChart";
-import { relativeStrength } from "../lib/bodyweight";
-import { formatDay, plural } from "../lib/format";
-import {
-  axisUnit, formatDistance, formatTime, formatTick, formatValue, metricsFor, seriesFor, type MetricDef, type MetricId, type Quantity,
-} from "../lib/progress";
-import { kgToDisplay, weightLabel } from "../lib/units";
+import { formatDay } from "../lib/format";
+import { axisUnit, formatTick, formatValue, metricsFor, recordsFor, seriesFor, setsText, type MetricId, type Quantity } from "../lib/progress";
+import { weightLabel } from "../lib/units";
 import { navigate, paths } from "../router";
 import { useAuth } from "../stores/auth";
-import { useBodyWeights, useProgress, useStatsExercises } from "../lib/queries";
+import { useProgress, useStatsExercises } from "../lib/queries";
 import { SkeletonDetail } from "../components/Skeleton";
 
-const kgText = (kg: number, unit: UnitSystem) => formatValue(kgToDisplay(kg, unit) ?? 0, "weight", unit);
-
-function sessionSummary(kind: Progress["kind"], p: ProgressPoint, unit: UnitSystem): string {
-  const parts: string[] = [];
-  switch (kind) {
-    case "weight_reps":
-      if (p.top_weight_kg !== null) parts.push(`Top ${kgText(p.top_weight_kg, unit)}`);
-      if (p.best_e1rm_kg !== null) parts.push(`1RM ${kgText(p.best_e1rm_kg, unit)}`);
-      if (p.volume_kg !== null) parts.push(`Vol ${kgText(p.volume_kg, unit)}`);
-      break;
-    case "bodyweight_reps":
-      if (p.total_reps !== null) parts.push(plural(p.total_reps, "rep"));
-      if (p.top_reps !== null) parts.push(`best set ${p.top_reps}`);
-      if (p.top_weight_kg !== null) parts.push(`+${kgText(p.top_weight_kg, unit)}`);
-      break;
-    case "duration":
-      if (p.best_duration_s !== null) parts.push(`Best ${formatTime(p.best_duration_s)}`);
-      if (p.total_duration_s !== null) parts.push(`Total ${formatTime(p.total_duration_s)}`);
-      break;
-    case "distance":
-      if (p.best_distance_m !== null) parts.push(`Best ${formatDistance(p.best_distance_m)}`);
-      if (p.total_distance_m !== null) parts.push(`Total ${formatDistance(p.total_distance_m)}`);
-      break;
-  }
-  return parts.join(" · ") || "—";
-}
-
-function recordRows(r: ProgressRecords, unit: UnitSystem): { label: string; value: string; date: string }[] {
-  const rows: { label: string; value: string; date: string }[] = [];
-  const add = (label: string, rec: { value: number; date: string } | null, fmt: (v: number) => string) => {
-    if (rec) rows.push({ label, value: fmt(rec.value), date: rec.date });
-  };
-  add("Top weight", r.top_weight_kg, (v) => kgText(v, unit));
-  add("Best est. 1RM", r.best_e1rm_kg, (v) => kgText(v, unit));
-  add("Best session volume", r.best_volume_kg, (v) => kgText(v, unit));
-  add("Most reps in a set", r.top_reps, (v) => formatValue(v, "reps", unit));
-  add("Longest time", r.best_duration_s, formatTime);
-  add("Longest distance", r.best_distance_m, formatDistance);
-  return rows;
-}
-
 const SHOWN = 15;
-
-const RELATIVE: MetricDef = {
-  id: "relative", label: "× Bodyweight", quantity: "ratio", zeroBased: false, get: () => null,
-};
 
 export function ExerciseProgress({ id, variant, from }: { id: string; variant: string | null; from: string | null }) {
   const unit = useAuth((s) => s.user?.unit_system ?? "metric");
   const { data, error, retry: retryProgress } = useProgress(id, variant);
   const { data: exercises } = useStatsExercises();
-  const { data: bodyWeights } = useBodyWeights();
   const [metricId, setMetricId] = useState<MetricId | null>(null);
   const [all, setAll] = useState(false);
 
   const variants = useMemo(() => (exercises ?? []).filter((x) => x.exercise_id === id), [exercises, id]);
   const current = variant === null ? null : variants.find((v) => v.variant_key === variant);
-  const relative = useMemo(() => (data?.kind === "weight_reps" && bodyWeights ? relativeStrength(data.points, bodyWeights) : []), [data, bodyWeights]);
-  const metrics = useMemo(() => {
-    const base = data ? metricsFor(data.kind, data.points) : [];
-    // Offered once at least one session has a weigh-in on or before it.
-    return relative.length > 0 ? [...base, RELATIVE] : base;
-  }, [data, relative]);
+  const metrics = useMemo(() => (data ? metricsFor(data.kind, data.points) : []), [data]);
   const metric = metrics.find((m) => m.id === metricId) ?? metrics[0];
-  const series = useMemo(
-    () => (data && metric ? (metric.id === "relative" ? relative : seriesFor(data.points, metric, unit)) : []),
-    [data, metric, unit, relative],
-  );
+  const series = useMemo(() => (data && metric ? seriesFor(data.points, metric, unit) : []), [data, metric, unit]);
   const maxValue = series.reduce((a, s) => Math.max(a, s.value), 0);
 
   const quantity: Quantity = metric?.quantity ?? "reps";
-  const caption = metric ? `${metric.label}${quantity === "weight" ? ` (${weightLabel(unit)})` : quantity === "reps" ? " (reps)" : quantity === "ratio" ? " (est. 1RM ÷ bodyweight)" : ""}` : "";
+  const caption = metric?.caption(unit) ?? "";
 
   const subtitle = variant === null
     ? variants.length > 1 ? "All variations" : variants[0]?.variant_label ?? ""
     : current?.variant_label || (variant === "" ? "No variation" : variant);
 
   const sessions = data ? [...data.points].reverse() : [];
-  const records = data ? recordRows(data.records, unit) : [];
+  const records = data ? recordsFor(data.points, metrics, unit) : [];
+  const weighted = data?.kind === "weight_reps" || data?.kind === "bodyweight_reps";
 
   return (
     <main className="screen medium">
@@ -143,7 +86,7 @@ export function ExerciseProgress({ id, variant, from }: { id: string; variant: s
                     <Toggle key={m.id} value={m.id} className="seg-opt">{m.label}</Toggle>
                   ))}
                 </ToggleGroup>
-                <p className="dim small">{caption} per session</p>
+                <p className="dim small">{caption}</p>
                 {series.length === 0 ? (
                   <p className="dim">No data for this metric.</p>
                 ) : (
@@ -179,14 +122,13 @@ export function ExerciseProgress({ id, variant, from }: { id: string; variant: s
                 <div className="card table-wrap">
                   <table className="sessions">
                     <thead>
-                      <tr><th scope="col">Date</th><th scope="col">Sets</th><th scope="col">Result</th></tr>
+                      <tr><th scope="col">Date</th><th scope="col">{weighted ? `Sets (${weightLabel(unit)} × reps)` : "Sets"}</th></tr>
                     </thead>
                     <tbody>
                       {(all ? sessions : sessions.slice(0, SHOWN)).map((p) => (
                         <tr key={p.workout_id}>
                           <td>{formatDay(p.date, false)}</td>
-                          <td>{p.sets}</td>
-                          <td className="dim">{sessionSummary(data.kind, p, unit)}</td>
+                          <td>{setsText(data.kind, p.set_list, unit)}</td>
                         </tr>
                       ))}
                     </tbody>

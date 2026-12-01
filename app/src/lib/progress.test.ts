@@ -1,47 +1,79 @@
 import { describe, expect, it } from "vitest";
-import type { ProgressPoint } from "../api/types";
-import { axisUnit, bestIndex, formatDistance, formatTime, formatValue, metricsFor, seriesFor } from "./progress";
+import type { ProgressPoint, ProgressSet } from "../api/types";
+import {
+  axisUnit, bestIndex, bestSet, formatDistance, formatTime, formatValue, heaviestSet, metricsFor, recordsFor, seriesFor, setsText,
+} from "./progress";
+
+const set = (weight_kg: number | null, reps: number | null): ProgressSet => ({ weight_kg, reps, duration_s: null, distance_m: null });
 
 const pt = (o: Partial<ProgressPoint>): ProgressPoint => ({
-  date: "2026-10-01", workout_id: "w", sets: 3, volume_kg: null, top_weight_kg: null, best_e1rm_kg: null,
+  date: "2026-10-01", workout_id: "w", sets: 3, volume_kg: null, top_weight_kg: null,
   top_reps: null, total_reps: null, best_duration_s: null, total_duration_s: null,
-  best_distance_m: null, total_distance_m: null, ...o,
+  best_distance_m: null, total_distance_m: null, set_list: [], ...o,
 });
 
 describe("metricsFor", () => {
-  it("weight_reps: 1RM first", () => {
-    expect(metricsFor("weight_reps", []).map((m) => m.id)).toEqual(["e1rm", "top_weight", "volume"]);
+  it("weight_reps: heaviest weight first, then the best set", () => {
+    expect(metricsFor("weight_reps", []).map((m) => m.label)).toEqual(["Heaviest weight", "Best set"]);
   });
-  it("bodyweight_reps offers top weight only when weighted", () => {
-    expect(metricsFor("bodyweight_reps", [pt({ total_reps: 10 })]).map((m) => m.id)).toEqual(["total_reps", "top_reps"]);
-    expect(metricsFor("bodyweight_reps", [pt({ top_weight_kg: 10 })]).map((m) => m.id)).toEqual(["total_reps", "top_reps", "top_weight"]);
+  it("bodyweight_reps offers added weight only when weighted", () => {
+    expect(metricsFor("bodyweight_reps", [pt({ total_reps: 10 })]).map((m) => m.id)).toEqual(["top_reps", "total_reps"]);
+    expect(metricsFor("bodyweight_reps", [pt({ top_weight_kg: 10 })]).map((m) => m.id)).toEqual(["top_reps", "total_reps", "top_weight"]);
   });
   it("duration and distance", () => {
-    expect(metricsFor("duration", []).map((m) => m.label)).toEqual(["Best time", "Total time"]);
-    expect(metricsFor("distance", []).map((m) => m.label)).toEqual(["Best distance", "Total distance"]);
+    expect(metricsFor("duration", []).map((m) => m.label)).toEqual(["Longest", "Total time"]);
+    expect(metricsFor("distance", []).map((m) => m.label)).toEqual(["Longest", "Total distance"]);
+  });
+});
+
+describe("picking a set", () => {
+  const sets = [set(20, 10), set(25, 6), set(25, 4), set(null, 30)];
+  it("heaviest: most weight, then most reps", () => {
+    expect(heaviestSet(sets)).toEqual(set(25, 6));
+    expect(heaviestSet([set(null, 5)])).toBeNull();
+  });
+  it("best: largest weight × reps, which need not be the heaviest", () => {
+    expect(bestSet(sets)).toEqual(set(20, 10));
+    expect(bestSet([set(20, 10), set(25, 8)])).toEqual(set(25, 8));
+    expect(bestSet([set(20, null), set(0, 5)])).toBeNull();
   });
 });
 
 describe("seriesFor", () => {
   const points = [
-    pt({ date: "2026-10-01", best_e1rm_kg: 100 }),
-    pt({ date: "2026-10-08", best_e1rm_kg: null }),
-    pt({ date: "2026-10-15", best_e1rm_kg: 110 }),
+    pt({ date: "2026-10-01", set_list: [set(20, 10)] }),
+    pt({ date: "2026-10-08", set_list: [set(null, 12)] }),
+    pt({ date: "2026-10-15", set_list: [set(25, 6)] }),
   ];
-  const e1rm = metricsFor("weight_reps", points)[0];
-  it("skips nulls rather than plotting zero", () => {
-    expect(seriesFor(points, e1rm, "metric").map((s) => s.value)).toEqual([100, 110]);
+  const [heaviest, best] = metricsFor("weight_reps", points);
+  it("plots the heaviest weight and says which set it was", () => {
+    expect(seriesFor(points, heaviest, "metric").map((s) => [s.value, s.text])).toEqual([[20, "20 kg × 10"], [25, "25 kg × 6"]]);
   });
-  it("converts weights to the display unit", () => {
-    expect(seriesFor(points, e1rm, "imperial").map((s) => s.value)).toEqual([220.46, 242.51]);
+  it("plots weight × reps of the best set", () => {
+    expect(seriesFor(points, best, "metric").map((s) => [s.value, s.readout])).toEqual([[200, "20 kg × 10 = 200 kg"], [150, "25 kg × 6 = 150 kg"]]);
   });
-  it("leaves reps, time and distance untouched in imperial", () => {
-    const reps = metricsFor("bodyweight_reps", [])[0];
-    expect(seriesFor([pt({ total_reps: 24 })], reps, "imperial")[0].value).toBe(24);
+  it("converts to the display unit before multiplying", () => {
+    expect(seriesFor(points, best, "imperial")[0]).toMatchObject({ value: 440.9, text: "44.09 lb × 10" });
   });
-  it("bestIndex: highest, earliest on ties", () => {
+  it("lists the best session of each", () => {
+    expect(recordsFor(points, [heaviest, best], "metric")).toEqual([
+      { label: "Heaviest weight", value: "25 kg × 6", date: "2026-10-15" },
+      { label: "Best set", value: "20 kg × 10 = 200 kg", date: "2026-10-01" },
+    ]);
+  });
+  it("bestIndex: highest, then the tie-break, then the earliest", () => {
     expect(bestIndex([{ value: 1 }, { value: 3 }, { value: 3 }])).toBe(1);
+    expect(bestIndex([{ value: 3, tie: 8 }, { value: 3, tie: 10 }])).toBe(1);
     expect(bestIndex([])).toBeNull();
+  });
+});
+
+describe("setsText", () => {
+  it("lists every set", () => {
+    expect(setsText("weight_reps", [set(20, 10), set(25, 6)], "metric")).toBe("20×10, 25×6");
+    expect(setsText("bodyweight_reps", [set(null, 12), set(10, 6)], "metric")).toBe("12, +10×6");
+    expect(setsText("duration", [{ ...set(null, null), duration_s: 90 }], "metric")).toBe("1:30");
+    expect(setsText("weight_reps", [], "metric")).toBe("—");
   });
 });
 

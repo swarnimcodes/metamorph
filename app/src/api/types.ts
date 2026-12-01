@@ -279,19 +279,28 @@ export interface StatsExercise {
   last_performed: string;
 }
 
+/** One working set of a session; a field the set did not log is null. */
+export interface ProgressSet {
+  weight_kg: number | null;
+  reps: number | null;
+  duration_s: number | null;
+  distance_m: number | null;
+}
+
 export interface ProgressPoint {
   date: string;
   workout_id: string;
   sets: number;
   volume_kg: number | null;
   top_weight_kg: number | null;
-  best_e1rm_kg: number | null;
   top_reps: number | null;
   total_reps: number | null;
   best_duration_s: number | null;
   total_duration_s: number | null;
   best_distance_m: number | null;
   total_distance_m: number | null;
+  /** Working sets, in the order done. */
+  set_list: ProgressSet[];
 }
 
 export interface RecordEntry {
@@ -301,7 +310,6 @@ export interface RecordEntry {
 
 export interface ProgressRecords {
   top_weight_kg: RecordEntry | null;
-  best_e1rm_kg: RecordEntry | null;
   best_volume_kg: RecordEntry | null;
   top_reps: RecordEntry | null;
   best_duration_s: RecordEntry | null;
