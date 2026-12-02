@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { api } from "../api/client";
 import { workoutChanged } from "../lib/invalidate";
 import { deviceTimeZone } from "../lib/timezone";
+import { haptic } from "../lib/haptics";
 import { useActivePlan, useHistory } from "../lib/queries";
 import { formatDate, formatDuration, formatElapsed, plural } from "../lib/format";
 import { toastError } from "../lib/toast";
@@ -31,6 +32,7 @@ export function Home() {
       // The server starts the workout at the gym of your last one.
       const w = await api.createWorkout({ timezone: deviceTimeZone() });
       void workoutChanged();
+      haptic("success");
       navigate(paths.workout(w.id));
     } catch (e) {
       toastError(`Couldn't start workout: ${errMsg(e)}`);

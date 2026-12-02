@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import { downloadText, prettyDocument, splitFileName } from "../lib/splitFile";
+import { haptic } from "../lib/haptics";
 import { isAndroidApp } from "../lib/platform";
 import { toastError, toastInfo } from "../lib/toast";
 import { errMsg } from "../stores/auth";
@@ -28,6 +29,7 @@ export function SplitShareSheet({ open, onOpenChange, programId, name }: { open:
     const t = await text();
     if (t === null) return;
     downloadText(splitFileName(name), t);
+    haptic("success");
     toastInfo("Downloaded");
     onOpenChange(false);
   }
@@ -37,6 +39,7 @@ export function SplitShareSheet({ open, onOpenChange, programId, name }: { open:
     if (t === null) return;
     try {
       await navigator.clipboard.writeText(t);
+      haptic("success");
       toastInfo("Copied. Paste it into Import on another account.");
       onOpenChange(false);
     } catch {

@@ -2,6 +2,7 @@ package com.smarniw.metamorph
 
 import android.graphics.Color
 import android.os.Bundle
+import android.webkit.WebView
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
@@ -11,6 +12,11 @@ import androidx.core.view.WindowInsetsCompat
 private const val APP_BACKGROUND = "#121316"
 
 class MainActivity : TauriActivity() {
+  // Gives the page the phone's own haptics (see NativeHaptics).
+  override fun onWebViewCreate(webView: WebView) {
+    webView.addJavascriptInterface(NativeHaptics(webView), "MetamorphHaptics")
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     // Light status and navigation icons on a dark app, even when the phone is in light mode.
     enableEdgeToEdge(

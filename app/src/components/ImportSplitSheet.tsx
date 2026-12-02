@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from "react";
 import { api } from "../api/client";
 import type { SplitImportResult } from "../api/types";
+import { haptic } from "../lib/haptics";
 import { splitListChanged } from "../lib/invalidate";
 import { parseSplitFile } from "../lib/splitFile";
 import { navigate, paths } from "../router";
@@ -46,6 +47,7 @@ export function ImportSplitSheet({ open, onOpenChange }: { open: boolean; onOpen
     try {
       const r = await api.importProgram(parsed.doc);
       await splitListChanged();
+      haptic("success");
       if (r.skipped.length === 0) {
         close(false);
         navigate(paths.split(r.program.id));

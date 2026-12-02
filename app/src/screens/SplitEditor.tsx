@@ -105,7 +105,7 @@ export function SplitEditor({ id }: { id: string }) {
 
       <SplitArranger
         program={program}
-        board={board}
+        mode={board ? "board" : "carousel"}
         dayId={dayId}
         onSelectDay={setDayId}
         onExerciseMenu={setExerciseMenu}

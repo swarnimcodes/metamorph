@@ -770,9 +770,10 @@ details > summary { cursor: pointer; padding: var(--space-2) 0; }
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); min-width: 0;
 }
-.split-col.over { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
-.split-col.ghost { opacity: 0.4; }
-.split-col.lifted { width: 240px; box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.6); border-color: var(--accent); }
+.split-col.over { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); transition: background 120ms, border-color 120ms; }
+.split-col.ghost { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 38%, var(--border)); }
+.split-col.ghost > * { opacity: 0.35; }
+.split-col.lifted { width: 240px; box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.6); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
 .split-col-head { display: flex; align-items: center; gap: var(--space-1); }
 .split-col-head b { font-size: 1.0625rem; }
 .split-day-name { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: var(--space-2) 0; cursor: pointer; }
@@ -783,17 +784,19 @@ details > summary { cursor: pointer; padding: var(--space-2) 0; }
 
 .split-grip {
   flex: none; background: none; border: 0; color: var(--text-dim); cursor: grab; letter-spacing: -2px; font-weight: 700;
-  min-width: 32px; min-height: var(--tap); padding: 0; touch-action: none; user-select: none; -webkit-user-select: none;
+  min-width: 44px; min-height: var(--tap); padding: 0; touch-action: none; user-select: none; -webkit-user-select: none;
 }
 .split-grip:active { cursor: grabbing; }
 .split-grip:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 8px; }
 
-.split-ex-wrap.ghost { opacity: 0.35; }
+.split-ex-wrap.ghost { opacity: 1; }
+.split-ex-wrap.ghost .split-ex { border-style: dashed; border-color: color-mix(in srgb, var(--accent) 38%, var(--border)); background: color-mix(in srgb, var(--accent) 5%, var(--surface-2)); }
+.split-ex-wrap.ghost .split-ex > * { opacity: 0.3; }
 .split-ex {
   display: flex; align-items: center; gap: var(--space-1); background: var(--surface-2);
   border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-1) var(--space-1) 0;
 }
-.split-ex.lifted { background: var(--surface); border-color: var(--accent); box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.6); transform: rotate(1.5deg); }
+.split-ex.lifted { background: var(--surface-2); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: 0 16px 34px -8px rgba(0, 0, 0, 0.7); transform: scale(1.03); }
 .split-ex-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0; }
 .split-ex-name { font-weight: 600; overflow-wrap: anywhere; }
 .split-chips { margin-top: 0; gap: var(--space-1); }
@@ -861,3 +864,32 @@ details > summary { cursor: pointer; padding: var(--space-2) 0; }
 .import-text { width: 100%; font: 0.8125rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-3); resize: vertical; }
 .import-text:focus { border-color: var(--accent); outline: none; }
 .import-skipped { display: flex; flex-direction: column; gap: var(--space-2); font-size: 0.9375rem; padding-left: var(--space-4); list-style: disc; }
+
+/* Something is being dragged: no text selection, no long-press menu. */
+body.dragging, body.dragging * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+/* Phones: the days are a row to swipe through. The one in front is raised, the ones beside it sit back. */
+.split-carousel {
+  --col-w: min(80%, 460px);
+  --gap: var(--space-3);
+  position: relative; display: flex; align-items: flex-start; gap: var(--gap);
+  margin-inline: calc(-1 * var(--space-4));
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  padding-block: var(--space-2) var(--space-4);
+}
+.split-carousel::-webkit-scrollbar { display: none; }
+.split-carousel::before, .split-carousel::after { content: ""; flex: 0 0 calc((100% - var(--col-w)) / 2 - var(--gap)); }
+.split-carousel .split-col.in-carousel {
+  flex: 0 0 var(--col-w); scroll-snap-align: center; scroll-snap-stop: always;
+  transform: scale(0.94); opacity: 0.65;
+  transition: transform 220ms var(--ease), opacity 220ms var(--ease), box-shadow 220ms var(--ease), border-color 220ms var(--ease);
+}
+.split-carousel .split-col.in-carousel.focus {
+  transform: scale(1); opacity: 1; border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.65);
+}
+/* While a card is in the hand the row must not snap back under it. */
+body.dragging .split-carousel { scroll-snap-type: none; }
+.split-tabs { position: relative; }
+@media (prefers-reduced-motion: reduce) { .split-carousel .split-col.in-carousel { transition: none; } }

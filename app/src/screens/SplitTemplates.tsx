@@ -5,6 +5,7 @@ import { SkeletonRows } from "../components/Skeleton";
 import { plural } from "../lib/format";
 import { splitListChanged } from "../lib/invalidate";
 import { useSplitTemplate, useSplitTemplates } from "../lib/queries";
+import { haptic } from "../lib/haptics";
 import { markMadeFrom } from "../lib/splitNudge";
 import { toastError } from "../lib/toast";
 import { useMediaQuery } from "../lib/useMediaQuery";
@@ -33,6 +34,7 @@ export function SplitTemplates() {
       const p = await api.useSplitTemplate(picked, follow);
       await splitListChanged();
       markMadeFrom(p.id, "a template");
+      haptic("success");
       navigate(paths.split(p.id), { replace: true });
     } catch (e) {
       toastError(`Couldn't use that template: ${errMsg(e)}`);

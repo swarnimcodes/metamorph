@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import type { ActivePlan, ProgramDay } from "../api/types";
+import { haptic } from "../lib/haptics";
 import { workoutChanged } from "../lib/invalidate";
 import { usePrograms } from "../lib/queries";
 import { lastDoneText, shouldSuggestSplit } from "../lib/split";
@@ -31,6 +32,7 @@ export function useDayStarter() {
     try {
       const w = await api.startProgramDay(day.id, deviceTimeZone());
       void workoutChanged();
+      haptic("success");
       navigate(paths.workout(w.id));
     } catch (e) {
       toastError(`Couldn't start ${day.name}: ${errMsg(e)}`);

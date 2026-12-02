@@ -4,6 +4,7 @@ import { ImportSplitSheet } from "../components/ImportSplitSheet";
 import { Confirm, Sheet } from "../components/Sheet";
 import { SkeletonRows } from "../components/Skeleton";
 import { plural } from "../lib/format";
+import { haptic } from "../lib/haptics";
 import { splitListChanged } from "../lib/invalidate";
 import { useFollowSplit } from "../lib/splits";
 import { usePrograms, useSplitTemplates } from "../lib/queries";
@@ -30,6 +31,7 @@ export function Splits() {
     try {
       const p = await api.createProgram(n);
       void splitListChanged();
+      haptic("success");
       setCreating(null);
       setName("");
       navigate(paths.split(p.id));

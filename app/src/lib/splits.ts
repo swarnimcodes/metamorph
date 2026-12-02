@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { ApiError, api } from "../api/client";
 import type { Program, ProgramExerciseTargets, ProgramLayout } from "../api/types";
 import { errMsg } from "../stores/auth";
+import { haptic } from "./haptics";
 import { splitListChanged } from "./invalidate";
 import { keys } from "./queryKeys";
 import { applyLayout } from "./split";
@@ -25,6 +26,7 @@ export function useSplitActions(programId: string) {
         const p = await call();
         client.setQueryData(key, p);
         void splitListChanged(client);
+        haptic("tap");
         then?.();
         return true;
       } catch (e) {
@@ -75,6 +77,7 @@ export function useFollowSplit() {
       try {
         await api.setProgramActive(id);
         await splitListChanged();
+        haptic("success");
         return true;
       } catch (e) {
         toastError(`Couldn't follow that split: ${errMsg(e)}`);
@@ -85,6 +88,7 @@ export function useFollowSplit() {
       try {
         await api.clearProgramActive(id);
         await splitListChanged();
+        haptic("tap");
         return true;
       } catch (e) {
         toastError(`Couldn't stop following that split: ${errMsg(e)}`);

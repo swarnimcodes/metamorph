@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import type { PersonProfile } from "../api/types";
+import { haptic } from "../lib/haptics";
 import { splitListChanged } from "../lib/invalidate";
 import { usePersonActiveProgram } from "../lib/queries";
 import { markMadeFrom } from "../lib/splitNudge";
@@ -24,6 +25,7 @@ export function FriendSplit({ person }: { person: PersonProfile }) {
       const p = await api.copyPersonActiveProgram(person.id, false);
       await splitListChanged();
       markMadeFrom(p.id, `${person.display_name}'s split`);
+      haptic("success");
       navigate(paths.split(p.id));
     } catch (e) {
       toastError(`Couldn't copy the split: ${errMsg(e)}`);
