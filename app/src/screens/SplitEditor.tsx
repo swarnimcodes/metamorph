@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { ProgramExercise } from "../api/types";
 import { ExercisePicker } from "../components/ExercisePicker";
+import { SplitShareSheet } from "../components/SplitShareSheet";
 import { Confirm, Sheet } from "../components/Sheet";
 import { SplitArranger } from "../components/SplitArranger";
 import { SkeletonRows } from "../components/Skeleton";
@@ -8,7 +9,7 @@ import { useActivePlan, useProgram } from "../lib/queries";
 import { layoutOf, moveDay, moveExercise, nextDayName, shiftExercise, targetText, wholeNumber } from "../lib/split";
 import { useFollowSplit, useSplitActions } from "../lib/splits";
 import { useMediaQuery } from "../lib/useMediaQuery";
-import { takeMadeFromTemplate } from "../lib/splitNudge";
+import { takeMadeFrom } from "../lib/splitNudge";
 import { navigate, paths } from "../router";
 
 /** One split: its days and exercises, arranged by dragging (a board on wide screens, one day at a time on a phone). */
@@ -20,13 +21,14 @@ export function SplitEditor({ id }: { id: string }) {
   const following = plan?.program.id === id;
   const board = useMediaQuery("(min-width: 900px)");
 
-  const [madeFromTemplate, setMadeFromTemplate] = useState(() => takeMadeFromTemplate(id));
+  const [madeFrom, setMadeFrom] = useState(() => takeMadeFrom(id));
   const [dayId, setDayId] = useState<string | null>(null);
   const [exerciseMenu, setExerciseMenu] = useState<string | null>(null);
   const [targetsFor, setTargetsFor] = useState<string | null>(null);
   const [dayMenu, setDayMenu] = useState<string | null>(null);
   const [pickingFor, setPickingFor] = useState<string | null>(null);
   const [renamingSplit, setRenamingSplit] = useState(false);
+  const [sharing, setSharing] = useState(false);
   // The days that existed when "add day" was tapped, so the new one can be opened on a phone.
   const [beforeAdd, setBeforeAdd] = useState<Set<string> | null>(null);
 
@@ -82,19 +84,22 @@ export function SplitEditor({ id }: { id: string }) {
             {program.is_template ? "A template: everyone is offered it, and changes show for them straight away." : "Changes save as you make them."}
           </p>
         </div>
-        {program.is_template ? (
-          <span className="pill">Template</span>
-        ) : (
-          <button className={following ? "btn" : "btn primary"} onClick={() => void (following ? unfollow(id) : follow(id))}>
-            {following ? "Following ✓" : "Make active"}
-          </button>
-        )}
+        <div className="split-head-actions">
+          <button className="btn" onClick={() => setSharing(true)}>Share</button>
+          {program.is_template ? (
+            <span className="pill">Template</span>
+          ) : (
+            <button className={following ? "btn" : "btn primary"} onClick={() => void (following ? unfollow(id) : follow(id))}>
+              {following ? "Following ✓" : "Make active"}
+            </button>
+          )}
+        </div>
       </header>
 
-      {madeFromTemplate && (
+      {madeFrom && (
         <p className="split-banner" role="status">
-          <span>Made from a template. Drag, rename or swap anything: it is yours now.</span>
-          <button className="icon-btn" aria-label="Dismiss" onClick={() => setMadeFromTemplate(false)}><span aria-hidden>✕</span></button>
+          <span>Made from {madeFrom}. Drag, rename or swap anything: it is yours now.</span>
+          <button className="icon-btn" aria-label="Dismiss" onClick={() => setMadeFrom(null)}><span aria-hidden>✕</span></button>
         </p>
       )}
 
@@ -172,6 +177,8 @@ export function SplitEditor({ id }: { id: string }) {
           />
         )}
       </Sheet>
+
+      <SplitShareSheet open={sharing} onOpenChange={setSharing} programId={id} name={program.name} />
 
       <Sheet open={renamingSplit} onOpenChange={setRenamingSplit} title="Rename split">
         {renamingSplit && (

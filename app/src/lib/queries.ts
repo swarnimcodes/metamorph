@@ -234,6 +234,12 @@ export function usePersonWorkouts(id: string, enabled: boolean) {
   return { workouts: query.data ?? [], loading: enabled && query.isPending };
 }
 
+/** The split a friend is following; null when they follow none. */
+export function usePersonActiveProgram(id: string, enabled: boolean) {
+  const query = useQuery({ queryKey: keys.people.activeProgram(id), queryFn: () => api.personActiveProgram(id), enabled });
+  return { program: query.data ?? null, loading: enabled && query.isPending };
+}
+
 /** A friend's activity calendar, for the heatmap on their profile. */
 export function usePersonConsistency(id: string, enabled: boolean, weeks?: number, back = 0) {
   const query = useQuery({

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Avatar } from "../components/Avatar";
+import { FriendSplit } from "../components/FriendSplit";
 import { Heatmap } from "../components/Heatmap";
 import { ReportSheet } from "../components/ReportSheet";
 import { Confirm } from "../components/Sheet";
@@ -101,6 +102,8 @@ function Profile({ person }: { person: PersonProfile }) {
           </p>
         </section>
       )}
+
+      {isFriend && <FriendSplit person={person} />}
 
       {isFriend && (
         <section className="stack" aria-labelledby="friend-workouts-h">

@@ -17,16 +17,17 @@ export function dismissSplitSuggestion(): void {
   }
 }
 
-let fromTemplate: string | null = null;
+let madeFrom: { id: string; source: string } | null = null;
 
-/** Remember that a split was just made from a template, so its editor can say so once. */
-export function markMadeFromTemplate(programId: string): void {
-  fromTemplate = programId;
+/** Remember that a split was just made from something (a template, a friend's split), so its editor can say so once. */
+export function markMadeFrom(programId: string, source: string): void {
+  madeFrom = { id: programId, source };
 }
 
-/** True once for the split just made from a template. */
-export function takeMadeFromTemplate(programId: string): boolean {
-  if (fromTemplate !== programId) return false;
-  fromTemplate = null;
-  return true;
+/** What the split just made was made from, once; null for any other split. */
+export function takeMadeFrom(programId: string): string | null {
+  if (madeFrom?.id !== programId) return null;
+  const { source } = madeFrom;
+  madeFrom = null;
+  return source;
 }

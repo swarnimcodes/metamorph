@@ -38,6 +38,7 @@ export const keys = {
     search: (q: string) => ["people", "search", q] as const,
     profile: (id: string) => ["people", "profile", id] as const,
     workouts: (id: string) => ["people", "workouts", id] as const,
+    activeProgram: (id: string) => ["people", "activeProgram", id] as const,
     consistency: (id: string, weeks?: number, back?: number) =>
       (weeks === undefined ? ["people", "consistency", id] : ["people", "consistency", id, weeks, back ?? 0]) as readonly unknown[],
     workout: (id: string, workoutId: string) => ["people", "workout", id, workoutId] as const,

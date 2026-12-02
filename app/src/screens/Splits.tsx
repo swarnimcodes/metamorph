@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
+import { ImportSplitSheet } from "../components/ImportSplitSheet";
 import { Confirm, Sheet } from "../components/Sheet";
 import { SkeletonRows } from "../components/Skeleton";
 import { plural } from "../lib/format";
@@ -18,6 +19,7 @@ export function Splits() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const { follow, unfollow } = useFollowSplit();
+  const [importing, setImporting] = useState(false);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
 
   async function create(e: FormEvent) {
@@ -60,7 +62,10 @@ export function Splits() {
           <h1>Splits</h1>
           <p className="dim">Plan your days once, then start a workout from any of them.</p>
         </div>
-        <button className="btn primary" onClick={() => setCreating(templates && templates.length > 0 ? "choose" : "name")}>New split</button>
+        <div className="split-head-actions">
+          <button className="btn" onClick={() => setImporting(true)}>Import</button>
+          <button className="btn primary" onClick={() => setCreating(templates && templates.length > 0 ? "choose" : "name")}>New split</button>
+        </div>
       </header>
 
       {error && (
@@ -96,6 +101,7 @@ export function Splits() {
         </ul>
       )}
 
+      <ImportSplitSheet open={importing} onOpenChange={setImporting} />
       <Sheet open={creating === "choose"} onOpenChange={(o) => !o && setCreating(null)} title="New split">
         <div className="stack">
           <button className="card row-btn template-choice rec" onClick={() => { setCreating(null); navigate(paths.splitTemplates); }}>

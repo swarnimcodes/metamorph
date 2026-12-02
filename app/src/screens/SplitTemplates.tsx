@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
-import type { Program } from "../api/types";
-import { exerciseLine } from "../components/SplitPlan";
+import { SplitDays } from "../components/SplitDays";
 import { SkeletonRows } from "../components/Skeleton";
 import { plural } from "../lib/format";
 import { splitListChanged } from "../lib/invalidate";
 import { useSplitTemplate, useSplitTemplates } from "../lib/queries";
-import { targetText } from "../lib/split";
-import { markMadeFromTemplate } from "../lib/splitNudge";
+import { markMadeFrom } from "../lib/splitNudge";
 import { toastError } from "../lib/toast";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { navigate, paths } from "../router";
@@ -34,7 +32,7 @@ export function SplitTemplates() {
     try {
       const p = await api.useSplitTemplate(picked, follow);
       await splitListChanged();
-      markMadeFromTemplate(p.id);
+      markMadeFrom(p.id, "a template");
       navigate(paths.split(p.id), { replace: true });
     } catch (e) {
       toastError(`Couldn't use that template: ${errMsg(e)}`);
@@ -65,7 +63,7 @@ export function SplitTemplates() {
             <h2>{template.name}</h2>
             {template.description && <p className="dim">{template.description}</p>}
           </header>
-          <TemplateDays program={template} wide={wide} />
+          <SplitDays program={template} wide={wide} />
           <div className="template-actions">
             <label className="template-follow">
               <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
@@ -111,26 +109,3 @@ export function SplitTemplates() {
   );
 }
 
-/** A template's days: side by side on a wide screen, stacked on a phone. */
-function TemplateDays({ program, wide }: { program: Program; wide: boolean }) {
-  return (
-    <div className={wide ? "template-days wide" : "template-days"}>
-      {program.days.map((d) => (
-        <section key={d.id} className="template-day">
-          <header className="template-day-head">
-            <b>{d.name}</b>
-            <span className="dim small">{plural(d.exercises.length, "exercise")}</span>
-          </header>
-          <ul className="template-exercises">
-            {d.exercises.map((e) => (
-              <li key={e.id}>
-                <span>{exerciseLine(e)}</span>
-                <span className="dim small">{targetText(e)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
-}

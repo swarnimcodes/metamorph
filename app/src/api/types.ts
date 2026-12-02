@@ -491,3 +491,9 @@ export interface SplitTemplateSummary {
   day_count: number;
   exercise_count: number;
 }
+
+/** What an import made, and what it had to leave out (in plain words). */
+export interface SplitImportResult {
+  program: Program;
+  skipped: string[];
+}
