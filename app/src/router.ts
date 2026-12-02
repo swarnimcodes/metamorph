@@ -16,6 +16,8 @@ export type Route =
   | { name: "reports" }
   | { name: "adminPeople" }
   | { name: "chains" }
+  | { name: "splits" }
+  | { name: "split"; id: string }
   | {
       name: "exercise";
       id: string;
@@ -41,6 +43,8 @@ export function parseRoute(hash: string): Route {
       from: from && FROM_PATTERN.test(from) ? from : null,
     };
   }
+  if (parts[0] === "splits" && parts[1]) return { name: "split", id: parts[1] };
+  if (parts[0] === "splits") return { name: "splits" };
   if (parts[0] === "stats") return { name: "stats" };
   if (parts[0] === "workout" && parts[1]) return { name: "workout", id: parts[1] };
   if (parts[0] === "history" && parts[1] && parts[2] === "edit") return { name: "editWorkout", id: parts[1] };
@@ -66,6 +70,8 @@ export function tabOf(route: Route): Tab | null {
     case "detail":
     case "editWorkout":
     case "workout":
+    case "splits":
+    case "split":
       return "train";
     case "stats":
     case "exercise":
@@ -95,6 +101,10 @@ export function backLabel(route: Route): string {
       return "Workout";
     case "stats":
       return "Progress";
+    case "splits":
+      return "Splits";
+    case "split":
+      return "Split";
     case "exercise":
       return "Exercise";
     case "social":
@@ -271,4 +281,6 @@ export const paths = {
   reports: "/reports",
   adminPeople: "/admin/people",
   chains: "/admin/chains",
+  splits: "/splits",
+  split: (id: string) => `/splits/${id}`,
 };

@@ -64,3 +64,8 @@ export function socialChanged(client: QueryClient = queryClient): Promise<void> 
 export function clearAll(client: QueryClient = queryClient): void {
   client.clear();
 }
+
+/** A split was created, renamed or deleted: the list shows names and counts. A split's own page is set from the server's answer. */
+export function splitListChanged(client: QueryClient = queryClient): Promise<void> {
+  return client.invalidateQueries({ queryKey: keys.programs.list() });
+}

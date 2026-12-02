@@ -2,7 +2,8 @@ import { isTauri } from "../lib/platform";
 import { clearSession, loadSession, saveSession } from "./tokenStorage";
 import type {
   AdminUser, BodyWeightEntry, Consistency, Exercise, ExerciseProgress, StatsExercise, GoogleLoginResult, GoogleSignupBody, FriendRequests, FriendWorkout, Gym, GymDetail, GymEdit, GymUpdate, LastSession, Likes, Notifications, Person, PersonProfile, Relationship, Report, LoginResponse, Me, MeUpdate, NewGym, SetInput, Tag, UnitSystem, UsernameAvailability, Workout,
-  WorkoutExercise, WorkoutSet, WorkoutSummary, GymChain, GymChainRequest } from "./types";
+  WorkoutExercise, WorkoutSet, WorkoutSummary, GymChain, GymChainRequest,
+  Program, ProgramExerciseTargets, ProgramLayout, ProgramSummary } from "./types";
 
 export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -211,6 +212,22 @@ export const api = {
   chainRequests: () => request<GymChainRequest[]>("GET", "/gym-chain-requests"),
   approveChainRequest: (id: string) => request<GymChain>("POST", `/gym-chain-requests/${id}/approve`),
   declineChainRequest: (id: string) => request<void>("DELETE", `/gym-chain-requests/${id}`),
+
+  // ---- splits ----
+  programs: () => request<ProgramSummary[]>("GET", "/programs"),
+  program: (id: string) => request<Program>("GET", `/programs/${id}`),
+  createProgram: (name: string) => request<Program>("POST", "/programs", { body: { name } }),
+  renameProgram: (id: string, name: string) => request<Program>("PATCH", `/programs/${id}`, { body: { name } }),
+  deleteProgram: (id: string) => request<void>("DELETE", `/programs/${id}`),
+  addProgramDay: (programId: string, name: string) => request<Program>("POST", `/programs/${programId}/days`, { body: { name } }),
+  renameProgramDay: (dayId: string, name: string) => request<Program>("PATCH", `/program-days/${dayId}`, { body: { name } }),
+  deleteProgramDay: (dayId: string) => request<Program>("DELETE", `/program-days/${dayId}`),
+  addProgramExercise: (dayId: string, exerciseId: string, tagIds: string[]) =>
+    request<Program>("POST", `/program-days/${dayId}/exercises`, { body: { exercise_id: exerciseId, tag_ids: tagIds } }),
+  setProgramExerciseTargets: (id: string, targets: ProgramExerciseTargets) =>
+    request<Program>("PUT", `/program-exercises/${id}`, { body: targets }),
+  deleteProgramExercise: (id: string) => request<Program>("DELETE", `/program-exercises/${id}`),
+  setProgramLayout: (programId: string, layout: ProgramLayout) => request<Program>("PUT", `/programs/${programId}/layout`, { body: layout }),
 
   // ---- social ----
   searchPeople: (q: string) => request<Person[]>("GET", "/people", { query: { q } }),

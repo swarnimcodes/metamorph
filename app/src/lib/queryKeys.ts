@@ -15,6 +15,11 @@ export const keys = {
     exercises: () => ["stats", "exercises"] as const,
     progress: (exerciseId: string, variant: string | null) => ["stats", "progress", exerciseId, variant] as const,
   },
+  programs: {
+    all: ["programs"] as const,
+    list: () => ["programs", "list"] as const,
+    detail: (id: string) => ["programs", "detail", id] as const,
+  },
   bodyWeights: ["bodyWeights"] as const,
   gyms: {
     all: ["gyms"] as const,

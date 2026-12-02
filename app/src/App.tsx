@@ -16,6 +16,8 @@ import { PersonPage } from "./screens/PersonPage";
 import { Reports } from "./screens/Reports";
 import { ExerciseProgress } from "./screens/ExerciseProgress";
 import { Social } from "./screens/Social";
+import { SplitEditor } from "./screens/SplitEditor";
+import { Splits } from "./screens/Splits";
 import { Stats } from "./screens/Stats";
 import { WorkoutDetail } from "./screens/WorkoutDetail";
 import { You } from "./screens/You";
@@ -92,6 +94,8 @@ export default function App() {
   else if (route.name === "reports") content = <Reports />;
   else if (route.name === "adminPeople") content = <AdminPeople />;
   else if (route.name === "chains") content = <Chains />;
+  else if (route.name === "splits") content = <Splits />;
+  else if (route.name === "split") content = <SplitEditor id={route.id} />;
   else if (route.name === "social") content = <Social />;
   else content = <Home />;
 

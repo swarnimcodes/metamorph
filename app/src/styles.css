@@ -751,3 +751,67 @@ details > summary { cursor: pointer; padding: var(--space-2) 0; }
 .danger-details .stack { margin-top: var(--space-2); }
 .danger-details .btn { align-self: flex-start; }
 .link-quiet { background: none; border: 0; padding: var(--space-2); color: inherit; font: inherit; font-variant-numeric: tabular-nums; }
+
+/* Splits */
+.split-link { align-self: flex-start; padding-left: 0; }
+.split-item { display: flex; gap: var(--space-2); align-items: center; }
+.split-item .card { flex: 1; min-width: 0; }
+.split-title { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.split-title:hover { color: var(--accent); }
+
+.split-tabs { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-1); scrollbar-width: none; }
+.split-tab {
+  flex: none; min-height: 40px; padding: 0 var(--space-4); border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); font: inherit; font-size: 0.9375rem; cursor: pointer;
+}
+.split-tab.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 650; }
+
+.split-col {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); min-width: 0;
+}
+.split-col.over { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.split-col.ghost { opacity: 0.4; }
+.split-col.lifted { width: 240px; box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.6); border-color: var(--accent); }
+.split-col-head { display: flex; align-items: center; gap: var(--space-1); }
+.split-col-head b { font-size: 1.0625rem; }
+.split-day-name { flex: 1; min-width: 0; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: var(--space-2) 0; cursor: pointer; }
+.split-day-name:hover b { color: var(--accent); }
+.split-zone { display: flex; flex-direction: column; gap: var(--space-2); min-height: 56px; }
+.split-empty { text-align: center; padding: var(--space-4) var(--space-2); }
+.split-add { border-style: dashed; color: var(--text-dim); min-height: var(--tap); }
+
+.split-grip {
+  flex: none; background: none; border: 0; color: var(--text-dim); cursor: grab; letter-spacing: -2px; font-weight: 700;
+  min-width: 32px; min-height: var(--tap); padding: 0; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.split-grip:active { cursor: grabbing; }
+.split-grip:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 8px; }
+
+.split-ex-wrap.ghost { opacity: 0.35; }
+.split-ex {
+  display: flex; align-items: center; gap: var(--space-1); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-1) var(--space-1) 0;
+}
+.split-ex.lifted { background: var(--surface); border-color: var(--accent); box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.6); transform: rotate(1.5deg); }
+.split-ex-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0; }
+.split-ex-name { font-weight: 600; overflow-wrap: anywhere; }
+.split-chips { margin-top: 0; gap: var(--space-1); }
+.split-chips .chip { min-height: 22px; padding: 0 var(--space-2); font-size: 0.75rem; }
+.split-target { font-variant-numeric: tabular-nums; }
+
+.split-menu-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.split-menu-pair .field { min-width: 0; }
+.split-menu-pair .field input { width: 100%; min-width: 0; }
+.split-menu-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); width: 100%; text-align: left; }
+.split-menu-row.on { border-color: var(--accent); }
+
+/* The board: wide screens only. Days sit side by side and the row scrolls sideways, not the page. */
+.split-screen { max-width: none; }
+.split-board { display: flex; align-items: flex-start; gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-3); }
+.split-board .split-col { flex: 0 0 260px; }
+.split-add-day {
+  flex: 0 0 180px; min-height: 56px; border: 1px dashed var(--border); border-radius: var(--radius);
+  background: transparent; color: var(--text-dim); font: inherit; cursor: pointer;
+}
+.split-add-day:hover { color: var(--text); border-color: var(--text-dim); }

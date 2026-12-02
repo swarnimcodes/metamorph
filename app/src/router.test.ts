@@ -103,3 +103,12 @@ describe("the trail of screens", () => {
     expect(cameFrom(["#/"], paths.home)).toBe(false);
   });
 });
+
+describe("split routes", () => {
+  it("opens the list and one split, both under the Train tab", () => {
+    expect(parseRoute(`#${paths.splits}`)).toEqual({ name: "splits" });
+    expect(parseRoute(`#${paths.split(WORKOUT)}`)).toEqual({ name: "split", id: WORKOUT });
+    expect(tabOf(parseRoute(`#${paths.splits}`))).toBe("train");
+    expect(tabOf(parseRoute(`#${paths.split(WORKOUT)}`))).toBe("train");
+  });
+});

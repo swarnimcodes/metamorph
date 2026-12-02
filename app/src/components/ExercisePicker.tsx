@@ -21,7 +21,14 @@ const CATEGORY_LABEL: Record<TagCategory, string> = {
   other: "Other",
 };
 
-export function ExercisePicker({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+interface Props {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  /** Where the chosen exercise goes. By default into the active workout; a split passes its own. Returns whether it worked. */
+  onPick?: (exercise: Exercise, tagIds: string[]) => Promise<boolean>;
+}
+
+export function ExercisePicker({ open, onOpenChange, onPick }: Props) {
   const addExercise = useWorkout((s) => s.addExercise);
   const [q, setQ] = useState("");
   const { results, searching, error } = useExerciseSearch(q, open);
@@ -63,7 +70,7 @@ export function ExercisePicker({ open, onOpenChange }: { open: boolean; onOpenCh
   async function add() {
     if (!chosen) return;
     setAdding(true);
-    const ok = await addExercise(chosen, [...selected]);
+    const ok = await (onPick ?? addExercise)(chosen, [...selected]);
     setAdding(false);
     if (ok) onOpenChange(false);
   }

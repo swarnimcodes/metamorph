@@ -409,3 +409,64 @@ export interface AdminUser {
   role: Role;
   member_since: string;
 }
+
+// ---- splits ----
+
+export interface ProgramSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  updated_at: string;
+  day_count: number;
+  exercise_count: number;
+}
+
+export interface ProgramTag {
+  id: string;
+  slug: string;
+  name: string;
+  category: TagCategory;
+}
+
+/** An exercise planned on a day. `id` is this exercise on this day, not the catalog exercise. */
+export interface ProgramExercise {
+  id: string;
+  exercise_id: string;
+  exercise_name: string;
+  kind: ExerciseKind;
+  position: number;
+  variant_key: string;
+  target_sets: number | null;
+  rep_min: number | null;
+  rep_max: number | null;
+  notes: string | null;
+  tags: ProgramTag[];
+}
+
+export interface ProgramDay {
+  id: string;
+  name: string;
+  position: number;
+  exercises: ProgramExercise[];
+}
+
+export interface Program {
+  id: string;
+  name: string;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+  days: ProgramDay[];
+}
+
+/** The days in order, each with its exercise ids in order: what the server stores as a split's arrangement. */
+export interface ProgramLayout {
+  days: { id: string; exercise_ids: string[] }[];
+}
+
+export interface ProgramExerciseTargets {
+  target_sets: number | null;
+  rep_min: number | null;
+  rep_max: number | null;
+  notes: string | null;
+}

@@ -168,6 +168,18 @@ export function useChainRequests(enabled = true) {
   return { requests: query.data ?? [], loading: query.isPending && enabled };
 }
 
+// ---- splits ----
+
+export function usePrograms() {
+  const q = useQuery({ queryKey: keys.programs.list(), queryFn: () => api.programs() });
+  return { programs: q.data ?? null, error: q.isError && !q.data ? message(q.error) : null, retry: () => void q.refetch() };
+}
+
+export function useProgram(id: string) {
+  const q = useQuery({ queryKey: keys.programs.detail(id), queryFn: () => api.program(id) });
+  return { program: q.data ?? null, error: q.isError && !q.data ? message(q.error) : null, retry: () => void q.refetch() };
+}
+
 // ---- social ----
 
 /** People search, debounced; nothing is asked until there are three characters. */
