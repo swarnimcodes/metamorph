@@ -1,37 +1,31 @@
 import { useState } from "react";
 import { api } from "../api/client";
-import type { ProgramDay } from "../api/types";
-import { useActivePlan } from "../lib/queries";
+import type { ActivePlan, ProgramDay } from "../api/types";
 import { workoutChanged } from "../lib/invalidate";
-import { lastDoneText } from "../lib/split";
+import { usePrograms } from "../lib/queries";
+import { lastDoneText, shouldSuggestSplit } from "../lib/split";
+import { dismissSplitSuggestion, splitSuggestionDismissed } from "../lib/splitNudge";
 import { deviceTimeZone } from "../lib/timezone";
 import { toastError } from "../lib/toast";
 import { navigate, paths } from "../router";
 import { errMsg } from "../stores/auth";
-
-const PREVIEW = 4;
+import { Sheet } from "./Sheet";
 
 function exerciseLine(e: ProgramDay["exercises"][number]): string {
   return e.tags.length > 0 ? `${e.exercise_name} · ${e.tags.map((t) => t.name).join(", ")}` : e.exercise_name;
 }
 
-/**
- * The split being followed, on Train: the day that is next, and the others a tap away. Starting one opens a
- * workout with its exercises already added. `blocked` is a workout still in progress, which has to be finished first.
- */
-export function SplitPlan({ blocked }: { blocked: boolean }) {
-  const { plan } = useActivePlan();
+/** "Squat · Barbell, Leg Curl +2": the first exercises of a day, short enough for one line. */
+function preview(day: ProgramDay, shown = 2): string {
+  if (day.exercises.length === 0) return "Nothing planned yet";
+  const names = day.exercises.slice(0, shown).map((e) => e.exercise_name);
+  const more = day.exercises.length - shown;
+  return more > 0 ? `${names.join(", ")} +${more}` : names.join(", ");
+}
+
+/** Starting a workout from a day of the split being followed. */
+export function useDayStarter() {
   const [starting, setStarting] = useState<string | null>(null);
-
-  if (!plan) {
-    return <button className="btn quiet split-link" onClick={() => navigate(paths.splits)}>Splits ›</button>;
-  }
-
-  const last = new Map(plan.days.map((d) => [d.id, d.last_done_at]));
-  const days = plan.program.days;
-  const next = days.find((d) => d.id === plan.next_day_id) ?? null;
-  const others = days.filter((d) => d.id !== next?.id);
-
   async function start(day: ProgramDay) {
     setStarting(day.id);
     try {
@@ -43,57 +37,90 @@ export function SplitPlan({ blocked }: { blocked: boolean }) {
       setStarting(null);
     }
   }
+  return { starting, start };
+}
 
-  const startButton = (day: ProgramDay, primary: boolean) => (
-    <button
-      className={primary ? "btn primary" : "btn"}
-      onClick={() => void start(day)}
-      disabled={blocked || starting !== null}
-      title={blocked ? "Finish or resume your current workout first" : undefined}
-    >
-      {starting === day.id ? "Starting…" : `Start ${day.name}`}
+export function nextDayOf(plan: ActivePlan): ProgramDay | null {
+  return plan.program.days.find((d) => d.id === plan.next_day_id) ?? plan.program.days[0] ?? null;
+}
+
+/** The main button on Train when a split is followed: one tap starts the day that is up next. */
+export function StartDayButton({ plan, starter, disabled }: { plan: ActivePlan; starter: ReturnType<typeof useDayStarter>; disabled: boolean }) {
+  const day = nextDayOf(plan);
+  if (!day) return null;
+  return (
+    <button className="btn primary resume" data-shortcut="n" title={`Start ${day.name} (n)`} onClick={() => void starter.start(day)} disabled={disabled || starter.starting !== null}>
+      <span>{starter.starting === day.id ? "Starting…" : `Start ${day.name}`}</span>
+      <span className="resume-sub">Up next · {preview(day)}</span>
     </button>
   );
+}
 
+/** Under the start button: every other day, an empty workout, and the split itself. */
+export function SplitLinks({ plan, starter, onEmpty, disabled }: { plan: ActivePlan; starter: ReturnType<typeof useDayStarter>; onEmpty: () => void; disabled: boolean }) {
+  const [open, setOpen] = useState(false);
+  const last = new Map(plan.days.map((d) => [d.id, d.last_done_at]));
   return (
-    <section className="split-plan" aria-label={`Your split: ${plan.program.name}`}>
-      <header className="split-plan-head">
-        <h2 className="group-title">Your split · {plan.program.name}</h2>
-        <button className="btn quiet" onClick={() => navigate(paths.split(plan.program.id))}>Edit</button>
-        <button className="btn quiet" onClick={() => navigate(paths.splits)}>All splits ›</button>
-      </header>
-      {days.length === 0 && <p className="dim">This split has no days yet. Edit it to add some.</p>}
-      {next && (
-        <div className="card split-next">
-          <div className="split-next-top">
-            <b>{next.name}</b>
-            <span className="pill">Up next</span>
-            <span className="dim small split-when">{lastDoneText(last.get(next.id) ?? null)}</span>
+    <>
+      <div className="split-links">
+        <span className="dim small split-links-name">{plan.program.name}</span>
+        <button className="btn quiet" onClick={() => setOpen(true)}>Other days</button>
+        {!disabled && <button className="btn quiet" onClick={onEmpty}>Empty workout</button>}
+        <button className="btn quiet" onClick={() => navigate(paths.splits)}>Splits ›</button>
+      </div>
+      <Sheet open={open} onOpenChange={setOpen} title={plan.program.name}>
+        <div className="stack">
+          <ul className="split-others">
+            {plan.program.days.map((d) => (
+              <li key={d.id} className="split-other">
+                <span className="split-other-main">
+                  <span>
+                    <b>{d.name}</b>
+                    {d.id === plan.next_day_id && <span className="pill split-active-pill">Up next</span>}
+                  </span>
+                  <span className="dim small">{lastDoneText(last.get(d.id) ?? null)} · {preview(d, 3)}</span>
+                </span>
+                <button className="btn" disabled={disabled || starter.starting !== null} onClick={() => void starter.start(d)}>
+                  {starter.starting === d.id ? "Starting…" : "Start"}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="row-actions" style={{ justifyContent: "space-between" }}>
+            <button className="btn quiet" onClick={() => navigate(paths.split(plan.program.id))}>Edit this split</button>
+            {!disabled && <button className="btn" onClick={() => { setOpen(false); onEmpty(); }}>Empty workout</button>}
           </div>
-          {next.exercises.length === 0 ? (
-            <p className="dim small">Nothing planned on this day.</p>
-          ) : (
-            <ul className="split-next-list">
-              {next.exercises.slice(0, PREVIEW).map((e) => <li key={e.id}>{exerciseLine(e)}</li>)}
-              {next.exercises.length > PREVIEW && <li className="dim">+{next.exercises.length - PREVIEW} more</li>}
-            </ul>
-          )}
-          {startButton(next, true)}
         </div>
-      )}
-      {others.length > 0 && (
-        <ul className="split-others">
-          {others.map((d) => (
-            <li key={d.id} className="split-other">
-              <span className="split-other-main">
-                <b>{d.name}</b>
-                <span className="dim small">{lastDoneText(last.get(d.id) ?? null)} · {d.exercises.length} {d.exercises.length === 1 ? "exercise" : "exercises"}</span>
-              </span>
-              {startButton(d, false)}
-            </li>
-          ))}
-        </ul>
-      )}
+      </Sheet>
+    </>
+  );
+}
+
+/** For someone with no split: a card suggesting one (or just a link). It goes away for good when dismissed. */
+export function SplitSuggestion({ finishedWorkouts }: { finishedWorkouts: number }) {
+  const { programs } = usePrograms();
+  const [dismissed, setDismissed] = useState(splitSuggestionDismissed);
+  const show = shouldSuggestSplit({ splits: programs ? programs.length : null, following: false, finishedWorkouts, dismissed });
+  if (!show) return <button className="btn quiet split-link" onClick={() => navigate(paths.splits)}>Splits ›</button>;
+  return (
+    <section className="card split-suggest" aria-label="Plan your week">
+      <b>Plan your week</b>
+      <span className="dim small">Lay out your training days once. Next time, start a workout from a day and its exercises are already there.</span>
+      <div className="split-suggest-actions">
+        <button className="btn primary" onClick={() => navigate(paths.splitTemplates)}>Use a template</button>
+        <button className="btn" onClick={() => navigate(paths.splits)}>Build my own</button>
+      </div>
+      <button
+        className="btn quiet"
+        onClick={() => {
+          dismissSplitSuggestion();
+          setDismissed(true);
+        }}
+      >
+        Not now
+      </button>
     </section>
   );
 }
+
+export { exerciseLine };

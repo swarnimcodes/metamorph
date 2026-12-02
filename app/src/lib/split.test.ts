@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Program, ProgramExercise, ProgramLayout } from "../api/types";
-import { lastDoneText, applyLayout, dayOf, layoutOf, moveDay, moveExercise, nextDayName, sameLayout, shiftExercise, targetText, wholeNumber } from "./split";
+import { shouldSuggestSplit, lastDoneText, applyLayout, dayOf, layoutOf, moveDay, moveExercise, nextDayName, sameLayout, shiftExercise, targetText, wholeNumber } from "./split";
 
 const ex = (id: string, over: Partial<ProgramExercise> = {}): ProgramExercise => ({
   id, exercise_id: `cat-${id}`, exercise_name: id.toUpperCase(), kind: "weight_reps", position: 1, variant_key: "",
   target_sets: null, rep_min: null, rep_max: null, notes: null, tags: [], ...over,
 });
 const PROGRAM: Program = {
-  id: "p", name: "PPL", description: null, created_at: "", updated_at: "",
+  id: "p", name: "PPL", description: null, is_template: false, created_at: "", updated_at: "",
   days: [
     { id: "d1", name: "Push", position: 1, exercises: [ex("a"), ex("b"), ex("c")] },
     { id: "d2", name: "Pull", position: 2, exercises: [ex("d")] },
@@ -146,5 +146,19 @@ describe("lastDoneText", () => {
     expect(lastDoneText(ago(4), now)).toBe("4 days ago");
     expect(lastDoneText(ago(21), now)).toBe("3 weeks ago");
     expect(lastDoneText(ago(90), now)).toBe("3 months ago");
+  });
+});
+
+describe("shouldSuggestSplit", () => {
+  const base = { splits: 0, following: false, finishedWorkouts: 3, dismissed: false };
+  it("suggests only to someone with no split and a few workouts", () => {
+    expect(shouldSuggestSplit(base)).toBe(true);
+    expect(shouldSuggestSplit({ ...base, finishedWorkouts: 2 })).toBe(false);
+    expect(shouldSuggestSplit({ ...base, splits: 1 })).toBe(false);
+    expect(shouldSuggestSplit({ ...base, following: true })).toBe(false);
+    expect(shouldSuggestSplit({ ...base, dismissed: true })).toBe(false);
+  });
+  it("waits until the list of splits has loaded", () => {
+    expect(shouldSuggestSplit({ ...base, splits: null })).toBe(false);
   });
 });

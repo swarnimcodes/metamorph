@@ -456,6 +456,8 @@ export interface Program {
   id: string;
   name: string;
   description: string | null;
+  /** Offered to everyone as a starting point; made and edited by an admin. */
+  is_template: boolean;
   created_at: string;
   updated_at: string;
   days: ProgramDay[];
@@ -478,4 +480,14 @@ export interface ActivePlan {
   program: Program;
   days: { id: string; last_done_at: string | null }[];
   next_day_id: string | null;
+}
+
+/** A split an admin offers to everyone. `mine`: the caller owns it, so can edit or delete it. */
+export interface SplitTemplateSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  mine: boolean;
+  day_count: number;
+  exercise_count: number;
 }

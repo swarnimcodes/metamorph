@@ -115,6 +115,7 @@ export function You() {
             <button className="btn" onClick={() => navigate(paths.reports)}>Reports</button>
             <button className="btn" onClick={() => navigate(paths.chains)}>Gym chains</button>
             {user.role === "admin" && <button className="btn" onClick={() => navigate(paths.adminPeople)}>People &amp; roles</button>}
+            {user.role === "admin" && <button className="btn" onClick={() => navigate(paths.adminTemplates)}>Split templates</button>}
           </div>
         </section>
       )}

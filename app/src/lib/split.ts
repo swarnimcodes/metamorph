@@ -121,3 +121,8 @@ export function lastDoneText(iso: string | null, now: Date = new Date()): string
   if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
   return `${Math.floor(days / 30)} months ago`;
 }
+
+/** Whether Train should suggest making a split: none exist, enough workouts are logged to know it is wanted, and it was not dismissed. */
+export function shouldSuggestSplit(o: { splits: number | null; following: boolean; finishedWorkouts: number; dismissed: boolean }): boolean {
+  return o.splits === 0 && !o.following && o.finishedWorkouts >= 3 && !o.dismissed;
+}

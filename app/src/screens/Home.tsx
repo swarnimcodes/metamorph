@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { api } from "../api/client";
 import { workoutChanged } from "../lib/invalidate";
 import { deviceTimeZone } from "../lib/timezone";
-import { useHistory } from "../lib/queries";
+import { useActivePlan, useHistory } from "../lib/queries";
 import { formatDate, formatDuration, formatElapsed, plural } from "../lib/format";
 import { toastError } from "../lib/toast";
 import { navigate, paths } from "../router";
@@ -10,12 +10,14 @@ import { errMsg } from "../stores/auth";
 import { useNow } from "../lib/useNow";
 import { SkeletonRows } from "../components/Skeleton";
 import { Sheet } from "../components/Sheet";
-import { SplitPlan } from "../components/SplitPlan";
+import { SplitLinks, SplitSuggestion, StartDayButton, useDayStarter } from "../components/SplitPlan";
 import { WorkoutTimes } from "../components/WorkoutTimes";
 import { isoToZoned } from "../lib/zonedTime";
 
 export function Home() {
   const { items, pending, hasMore, loadMore, loadingMore, error, retry } = useHistory();
+  const { plan } = useActivePlan();
+  const starter = useDayStarter();
   const [starting, setStarting] = useState(false);
   const [pastOpen, setPastOpen] = useState(false);
 
@@ -60,6 +62,8 @@ export function Home() {
       <span>Resume workout</span>
       <span className="resume-sub">{formatElapsed(unfinished.started_at, now)}</span>
     </button>
+  ) : plan && plan.program.days.length > 0 ? (
+    <StartDayButton plan={plan} starter={starter} disabled={starting || pending} />
   ) : (
     <button className="btn primary" data-shortcut="n" title="Start workout (n)" onClick={start} disabled={starting || pending}>
       {starting ? "Starting…" : "Start workout"}
@@ -77,9 +81,13 @@ export function Home() {
 
       <div className="start-row">
         {startButton}
-        <button className="btn" onClick={() => setPastOpen(true)} aria-label="Add a past workout">+ Past workout</button>
+        <button className="btn" onClick={() => setPastOpen(true)} aria-label="Add a past workout">{plan ? "+ Past" : "+ Past workout"}</button>
       </div>
-      <SplitPlan blocked={unfinished !== undefined} />
+      {plan && plan.program.days.length > 0 ? (
+        <SplitLinks plan={plan} starter={starter} onEmpty={() => void start()} disabled={unfinished !== undefined || starting} />
+      ) : (
+        <SplitSuggestion finishedWorkouts={finished.length} />
+      )}
       <Sheet open={pastOpen} onOpenChange={setPastOpen} title="Add a past workout">
         {pastOpen && <PastWorkoutForm busy={starting} onSubmit={(s, e) => void addPast(s, e)} />}
       </Sheet>

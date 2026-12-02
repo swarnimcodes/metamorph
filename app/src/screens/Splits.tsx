@@ -5,7 +5,7 @@ import { SkeletonRows } from "../components/Skeleton";
 import { plural } from "../lib/format";
 import { splitListChanged } from "../lib/invalidate";
 import { useFollowSplit } from "../lib/splits";
-import { usePrograms } from "../lib/queries";
+import { usePrograms, useSplitTemplates } from "../lib/queries";
 import { toastError } from "../lib/toast";
 import { navigate, paths } from "../router";
 import { errMsg } from "../stores/auth";
@@ -13,7 +13,8 @@ import { errMsg } from "../stores/auth";
 /** Your splits: the plans (push, pull, legs...) a workout can be started from. */
 export function Splits() {
   const { programs, error, retry } = usePrograms();
-  const [creating, setCreating] = useState(false);
+  const { templates } = useSplitTemplates();
+  const [creating, setCreating] = useState<"choose" | "name" | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const { follow, unfollow } = useFollowSplit();
@@ -27,7 +28,7 @@ export function Splits() {
     try {
       const p = await api.createProgram(n);
       void splitListChanged();
-      setCreating(false);
+      setCreating(null);
       setName("");
       navigate(paths.split(p.id));
     } catch (err) {
@@ -59,7 +60,7 @@ export function Splits() {
           <h1>Splits</h1>
           <p className="dim">Plan your days once, then start a workout from any of them.</p>
         </div>
-        <button className="btn primary" onClick={() => setCreating(true)}>New split</button>
+        <button className="btn primary" onClick={() => setCreating(templates && templates.length > 0 ? "choose" : "name")}>New split</button>
       </header>
 
       {error && (
@@ -95,7 +96,19 @@ export function Splits() {
         </ul>
       )}
 
-      <Sheet open={creating} onOpenChange={setCreating} title="New split">
+      <Sheet open={creating === "choose"} onOpenChange={(o) => !o && setCreating(null)} title="New split">
+        <div className="stack">
+          <button className="card row-btn template-choice rec" onClick={() => { setCreating(null); navigate(paths.splitTemplates); }}>
+            <span className="card-title">Start from a template</span>
+            <span className="dim small">Push Pull Legs, Upper / Lower and more. Change anything afterwards.</span>
+          </button>
+          <button className="card row-btn template-choice" onClick={() => setCreating("name")}>
+            <span className="card-title">Build from scratch</span>
+            <span className="dim small">Name it, then add days and exercises yourself.</span>
+          </button>
+        </div>
+      </Sheet>
+      <Sheet open={creating === "name"} onOpenChange={(o) => !o && setCreating(null)} title="New split">
         <form className="stack" onSubmit={(e) => void create(e)}>
           <label className="field">
             Name

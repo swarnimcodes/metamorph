@@ -3,7 +3,7 @@ import { clearSession, loadSession, saveSession } from "./tokenStorage";
 import type {
   AdminUser, BodyWeightEntry, Consistency, Exercise, ExerciseProgress, StatsExercise, GoogleLoginResult, GoogleSignupBody, FriendRequests, FriendWorkout, Gym, GymDetail, GymEdit, GymUpdate, LastSession, Likes, Notifications, Person, PersonProfile, Relationship, Report, LoginResponse, Me, MeUpdate, NewGym, SetInput, Tag, UnitSystem, UsernameAvailability, Workout,
   WorkoutExercise, WorkoutSet, WorkoutSummary, GymChain, GymChainRequest,
-  ActivePlan, Program, ProgramExerciseTargets, ProgramLayout, ProgramSummary } from "./types";
+  ActivePlan, Program, ProgramExerciseTargets, ProgramLayout, ProgramSummary, SplitTemplateSummary } from "./types";
 
 export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -240,6 +240,10 @@ export const api = {
   clearProgramActive: (id: string) => request<void>("DELETE", `/programs/${id}/active`),
   startProgramDay: (dayId: string, timezone: string) =>
     request<Workout>("POST", `/program-days/${dayId}/start`, { body: { timezone } }),
+  splitTemplates: () => request<SplitTemplateSummary[]>("GET", "/split-templates"),
+  splitTemplate: (id: string) => request<Program>("GET", `/split-templates/${id}`),
+  useSplitTemplate: (id: string, follow: boolean) => request<Program>("POST", `/split-templates/${id}/use`, { body: { follow } }),
+  createSplitTemplate: (name: string) => request<Program>("POST", "/admin/split-templates", { body: { name } }),
   setProgramLayout: (programId: string, layout: ProgramLayout) => request<Program>("PUT", `/programs/${programId}/layout`, { body: layout }),
 
   // ---- social ----

@@ -181,6 +181,22 @@ export function useActivePlan() {
   return { plan: q.data ?? null, loading: q.isPending };
 }
 
+/** The splits admins offer to everyone. */
+export function useSplitTemplates() {
+  const q = useQuery({ queryKey: keys.programs.templates(), queryFn: () => api.splitTemplates(), staleTime: REFERENCE_STALE_MS });
+  return { templates: q.data ?? null, error: q.isError && !q.data ? message(q.error) : null, retry: () => void q.refetch() };
+}
+
+export function useSplitTemplate(id: string | null) {
+  const q = useQuery({
+    queryKey: keys.programs.template(id ?? ""),
+    queryFn: () => api.splitTemplate(id as string),
+    enabled: id !== null,
+    staleTime: REFERENCE_STALE_MS,
+  });
+  return { template: q.data ?? null, error: q.isError && !q.data ? message(q.error) : null };
+}
+
 export function useProgram(id: string) {
   const q = useQuery({ queryKey: keys.programs.detail(id), queryFn: () => api.program(id) });
   return { program: q.data ?? null, error: q.isError && !q.data ? message(q.error) : null, retry: () => void q.refetch() };

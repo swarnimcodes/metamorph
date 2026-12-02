@@ -75,5 +75,8 @@ export function splitListChanged(client: QueryClient = queryClient): Promise<voi
   return Promise.all([
     client.invalidateQueries({ queryKey: keys.programs.list() }),
     client.invalidateQueries({ queryKey: keys.programs.active() }),
+    // An admin editing a template changes what everyone is offered.
+    client.invalidateQueries({ queryKey: keys.programs.templates() }),
+    client.invalidateQueries({ queryKey: ["programs", "template"] }),
   ]).then(() => undefined);
 }

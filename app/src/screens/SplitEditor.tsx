@@ -8,6 +8,7 @@ import { useActivePlan, useProgram } from "../lib/queries";
 import { layoutOf, moveDay, moveExercise, nextDayName, shiftExercise, targetText, wholeNumber } from "../lib/split";
 import { useFollowSplit, useSplitActions } from "../lib/splits";
 import { useMediaQuery } from "../lib/useMediaQuery";
+import { takeMadeFromTemplate } from "../lib/splitNudge";
 import { navigate, paths } from "../router";
 
 /** One split: its days and exercises, arranged by dragging (a board on wide screens, one day at a time on a phone). */
@@ -19,6 +20,7 @@ export function SplitEditor({ id }: { id: string }) {
   const following = plan?.program.id === id;
   const board = useMediaQuery("(min-width: 900px)");
 
+  const [madeFromTemplate, setMadeFromTemplate] = useState(() => takeMadeFromTemplate(id));
   const [dayId, setDayId] = useState<string | null>(null);
   const [exerciseMenu, setExerciseMenu] = useState<string | null>(null);
   const [targetsFor, setTargetsFor] = useState<string | null>(null);
@@ -68,18 +70,33 @@ export function SplitEditor({ id }: { id: string }) {
 
   return (
     <main className={board ? "screen split-screen" : "screen wide"}>
-      <button className="btn quiet back" onClick={() => navigate(paths.splits)}>‹ Splits</button>
+      <button className="btn quiet back" onClick={() => navigate(program.is_template ? paths.adminTemplates : paths.splits)}>
+        {program.is_template ? "‹ Templates" : "‹ Splits"}
+      </button>
       <header className="page-head">
         <div>
           <h1>
             <button className="split-title" onClick={() => setRenamingSplit(true)} aria-label={`${program.name}: rename`}>{program.name}</button>
           </h1>
-          <p className="dim small">Changes save as you make them.</p>
+          <p className="dim small">
+            {program.is_template ? "A template: everyone is offered it, and changes show for them straight away." : "Changes save as you make them."}
+          </p>
         </div>
-        <button className={following ? "btn" : "btn primary"} onClick={() => void (following ? unfollow(id) : follow(id))}>
-          {following ? "Following ✓" : "Make active"}
-        </button>
+        {program.is_template ? (
+          <span className="pill">Template</span>
+        ) : (
+          <button className={following ? "btn" : "btn primary"} onClick={() => void (following ? unfollow(id) : follow(id))}>
+            {following ? "Following ✓" : "Make active"}
+          </button>
+        )}
       </header>
+
+      {madeFromTemplate && (
+        <p className="split-banner" role="status">
+          <span>Made from a template. Drag, rename or swap anything: it is yours now.</span>
+          <button className="icon-btn" aria-label="Dismiss" onClick={() => setMadeFromTemplate(false)}><span aria-hidden>✕</span></button>
+        </p>
+      )}
 
       <SplitArranger
         program={program}
