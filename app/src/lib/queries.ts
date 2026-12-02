@@ -175,6 +175,12 @@ export function usePrograms() {
   return { programs: q.data ?? null, error: q.isError && !q.data ? message(q.error) : null, retry: () => void q.refetch() };
 }
 
+/** The split being followed, with when each day was last done; null when none is (and while loading: see `loading`). */
+export function useActivePlan() {
+  const q = useQuery({ queryKey: keys.programs.active(), queryFn: () => api.activePlan() });
+  return { plan: q.data ?? null, loading: q.isPending };
+}
+
 export function useProgram(id: string) {
   const q = useQuery({ queryKey: keys.programs.detail(id), queryFn: () => api.program(id) });
   return { program: q.data ?? null, error: q.isError && !q.data ? message(q.error) : null, retry: () => void q.refetch() };

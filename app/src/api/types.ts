@@ -417,6 +417,8 @@ export interface ProgramSummary {
   name: string;
   description: string | null;
   updated_at: string;
+  /** Whether this is the split being followed. */
+  active: boolean;
   day_count: number;
   exercise_count: number;
 }
@@ -469,4 +471,11 @@ export interface ProgramExerciseTargets {
   rep_min: number | null;
   rep_max: number | null;
   notes: string | null;
+}
+
+/** The split being followed: when each day was last done, and the day to do next (a default, not a rule). */
+export interface ActivePlan {
+  program: Program;
+  days: { id: string; last_done_at: string | null }[];
+  next_day_id: string | null;
 }

@@ -10,6 +10,7 @@ import { errMsg } from "../stores/auth";
 import { useNow } from "../lib/useNow";
 import { SkeletonRows } from "../components/Skeleton";
 import { Sheet } from "../components/Sheet";
+import { SplitPlan } from "../components/SplitPlan";
 import { WorkoutTimes } from "../components/WorkoutTimes";
 import { isoToZoned } from "../lib/zonedTime";
 
@@ -78,7 +79,7 @@ export function Home() {
         {startButton}
         <button className="btn" onClick={() => setPastOpen(true)} aria-label="Add a past workout">+ Past workout</button>
       </div>
-      <button className="btn quiet split-link" onClick={() => navigate(paths.splits)}>Splits ›</button>
+      <SplitPlan blocked={unfinished !== undefined} />
       <Sheet open={pastOpen} onOpenChange={setPastOpen} title="Add a past workout">
         {pastOpen && <PastWorkoutForm busy={starting} onSubmit={(s, e) => void addPast(s, e)} />}
       </Sheet>

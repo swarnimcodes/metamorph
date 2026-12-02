@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Program, ProgramExercise, ProgramLayout } from "../api/types";
-import { applyLayout, dayOf, layoutOf, moveDay, moveExercise, nextDayName, sameLayout, shiftExercise, targetText, wholeNumber } from "./split";
+import { lastDoneText, applyLayout, dayOf, layoutOf, moveDay, moveExercise, nextDayName, sameLayout, shiftExercise, targetText, wholeNumber } from "./split";
 
 const ex = (id: string, over: Partial<ProgramExercise> = {}): ProgramExercise => ({
   id, exercise_id: `cat-${id}`, exercise_name: id.toUpperCase(), kind: "weight_reps", position: 1, variant_key: "",
@@ -133,5 +133,18 @@ describe("wholeNumber", () => {
     expect(wholeNumber("21", 1, 20)).toBeNull();
     expect(wholeNumber("2.5", 1, 20)).toBeNull();
     expect(wholeNumber("-3", 1, 20)).toBeNull();
+  });
+});
+
+describe("lastDoneText", () => {
+  const now = new Date(2026, 11, 2, 9, 0);
+  const ago = (days: number, hour = 20) => new Date(2026, 11, 2 - days, hour, 0).toISOString();
+  it("counts calendar days, not hours", () => {
+    expect(lastDoneText(null, now)).toBe("Not done yet");
+    expect(lastDoneText(ago(0, 7), now)).toBe("Today");
+    expect(lastDoneText(ago(1, 23), now)).toBe("Yesterday");
+    expect(lastDoneText(ago(4), now)).toBe("4 days ago");
+    expect(lastDoneText(ago(21), now)).toBe("3 weeks ago");
+    expect(lastDoneText(ago(90), now)).toBe("3 months ago");
   });
 });

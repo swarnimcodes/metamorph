@@ -815,3 +815,19 @@ details > summary { cursor: pointer; padding: var(--space-2) 0; }
   background: transparent; color: var(--text-dim); font: inherit; cursor: pointer;
 }
 .split-add-day:hover { color: var(--text); border-color: var(--text-dim); }
+
+.pill { display: inline-flex; align-items: center; padding: 2px var(--space-2); border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-size: 0.75rem; font-weight: 650; }
+.split-active-pill { margin-left: var(--space-2); vertical-align: middle; }
+.split-plan { display: flex; flex-direction: column; gap: var(--space-3); }
+.split-plan-head { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
+.split-plan-head h2 { flex: 1; min-width: 0; }
+.split-plan-head .btn { min-height: 36px; padding: 0 var(--space-2); }
+.split-next { display: flex; flex-direction: column; gap: var(--space-3); }
+.split-next-top { display: flex; align-items: center; gap: var(--space-2); }
+.split-next-top b { font-size: 1.125rem; }
+.split-when { margin-left: auto; }
+.split-next-list { display: flex; flex-direction: column; gap: var(--space-1); font-size: 0.9375rem; }
+.split-others { display: flex; flex-direction: column; gap: var(--space-2); }
+.split-other { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.split-other-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.split-other .btn { min-height: 40px; white-space: nowrap; }

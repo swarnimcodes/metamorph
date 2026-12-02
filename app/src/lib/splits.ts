@@ -67,3 +67,29 @@ export function useSplitActions(programId: string) {
     rename: (name: string) => run("rename the split", () => api.renameProgram(programId, name)),
   };
 }
+
+/** Follow a split (or stop following it) from a screen that is not the editor. */
+export function useFollowSplit() {
+  return {
+    follow: async (id: string): Promise<boolean> => {
+      try {
+        await api.setProgramActive(id);
+        await splitListChanged();
+        return true;
+      } catch (e) {
+        toastError(`Couldn't follow that split: ${errMsg(e)}`);
+        return false;
+      }
+    },
+    unfollow: async (id: string): Promise<boolean> => {
+      try {
+        await api.clearProgramActive(id);
+        await splitListChanged();
+        return true;
+      } catch (e) {
+        toastError(`Couldn't stop following that split: ${errMsg(e)}`);
+        return false;
+      }
+    },
+  };
+}

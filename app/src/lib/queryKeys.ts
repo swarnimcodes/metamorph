@@ -18,6 +18,7 @@ export const keys = {
   programs: {
     all: ["programs"] as const,
     list: () => ["programs", "list"] as const,
+    active: () => ["programs", "active"] as const,
     detail: (id: string) => ["programs", "detail", id] as const,
   },
   bodyWeights: ["bodyWeights"] as const,

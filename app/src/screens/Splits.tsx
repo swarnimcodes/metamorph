@@ -4,6 +4,7 @@ import { Confirm, Sheet } from "../components/Sheet";
 import { SkeletonRows } from "../components/Skeleton";
 import { plural } from "../lib/format";
 import { splitListChanged } from "../lib/invalidate";
+import { useFollowSplit } from "../lib/splits";
 import { usePrograms } from "../lib/queries";
 import { toastError } from "../lib/toast";
 import { navigate, paths } from "../router";
@@ -15,6 +16,7 @@ export function Splits() {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const { follow, unfollow } = useFollowSplit();
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
 
   async function create(e: FormEvent) {
@@ -74,10 +76,16 @@ export function Splits() {
           {programs.map((p) => (
             <li key={p.id} className="split-item">
               <button className="card row-btn" onClick={() => navigate(paths.split(p.id))}>
-                <span className="card-title">{p.name}</span>
+                <span className="card-title">
+                  {p.name}
+                  {p.active && <span className="pill split-active-pill">Active</span>}
+                </span>
                 <span className="dim small">
                   {plural(p.day_count, "day")} · {plural(p.exercise_count, "exercise")}
                 </span>
+              </button>
+              <button className="btn quiet" onClick={() => void (p.active ? unfollow(p.id) : follow(p.id))}>
+                {p.active ? "Stop following" : "Make active"}
               </button>
               <button className="btn quiet danger-text" aria-label={`Delete ${p.name}`} onClick={() => setRemoving({ id: p.id, name: p.name })}>
                 Delete

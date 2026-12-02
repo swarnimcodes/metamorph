@@ -3,7 +3,7 @@ import { clearSession, loadSession, saveSession } from "./tokenStorage";
 import type {
   AdminUser, BodyWeightEntry, Consistency, Exercise, ExerciseProgress, StatsExercise, GoogleLoginResult, GoogleSignupBody, FriendRequests, FriendWorkout, Gym, GymDetail, GymEdit, GymUpdate, LastSession, Likes, Notifications, Person, PersonProfile, Relationship, Report, LoginResponse, Me, MeUpdate, NewGym, SetInput, Tag, UnitSystem, UsernameAvailability, Workout,
   WorkoutExercise, WorkoutSet, WorkoutSummary, GymChain, GymChainRequest,
-  Program, ProgramExerciseTargets, ProgramLayout, ProgramSummary } from "./types";
+  ActivePlan, Program, ProgramExerciseTargets, ProgramLayout, ProgramSummary } from "./types";
 
 export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:3000";
 
@@ -227,6 +227,19 @@ export const api = {
   setProgramExerciseTargets: (id: string, targets: ProgramExerciseTargets) =>
     request<Program>("PUT", `/program-exercises/${id}`, { body: targets }),
   deleteProgramExercise: (id: string) => request<Program>("DELETE", `/program-exercises/${id}`),
+  /** The split being followed, or null when none is. */
+  activePlan: async (): Promise<ActivePlan | null> => {
+    try {
+      return await request<ActivePlan>("GET", "/active-program");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) return null;
+      throw e;
+    }
+  },
+  setProgramActive: (id: string) => request<void>("PUT", `/programs/${id}/active`),
+  clearProgramActive: (id: string) => request<void>("DELETE", `/programs/${id}/active`),
+  startProgramDay: (dayId: string, timezone: string) =>
+    request<Workout>("POST", `/program-days/${dayId}/start`, { body: { timezone } }),
   setProgramLayout: (programId: string, layout: ProgramLayout) => request<Program>("PUT", `/programs/${programId}/layout`, { body: layout }),
 
   // ---- social ----

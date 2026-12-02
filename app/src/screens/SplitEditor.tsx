@@ -4,9 +4,9 @@ import { ExercisePicker } from "../components/ExercisePicker";
 import { Confirm, Sheet } from "../components/Sheet";
 import { SplitArranger } from "../components/SplitArranger";
 import { SkeletonRows } from "../components/Skeleton";
-import { useProgram } from "../lib/queries";
+import { useActivePlan, useProgram } from "../lib/queries";
 import { layoutOf, moveDay, moveExercise, nextDayName, shiftExercise, targetText, wholeNumber } from "../lib/split";
-import { useSplitActions } from "../lib/splits";
+import { useFollowSplit, useSplitActions } from "../lib/splits";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { navigate, paths } from "../router";
 
@@ -14,6 +14,9 @@ import { navigate, paths } from "../router";
 export function SplitEditor({ id }: { id: string }) {
   const { program, error, retry } = useProgram(id);
   const actions = useSplitActions(id);
+  const { plan } = useActivePlan();
+  const { follow, unfollow } = useFollowSplit();
+  const following = plan?.program.id === id;
   const board = useMediaQuery("(min-width: 900px)");
 
   const [dayId, setDayId] = useState<string | null>(null);
@@ -73,6 +76,9 @@ export function SplitEditor({ id }: { id: string }) {
           </h1>
           <p className="dim small">Changes save as you make them.</p>
         </div>
+        <button className={following ? "btn" : "btn primary"} onClick={() => void (following ? unfollow(id) : follow(id))}>
+          {following ? "Following ✓" : "Make active"}
+        </button>
       </header>
 
       <SplitArranger

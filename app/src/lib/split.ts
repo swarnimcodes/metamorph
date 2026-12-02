@@ -109,3 +109,15 @@ export function wholeNumber(text: string, min: number, max: number): number | nu
   const n = Number(text);
   return n >= min && n <= max ? n : null;
 }
+
+/** "Today", "Yesterday", "4 days ago", "3 weeks ago" or "Not done yet", counting calendar days in the device's zone. */
+export function lastDoneText(iso: string | null, now: Date = new Date()): string {
+  if (!iso) return "Not done yet";
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round((day(now) - day(new Date(iso))) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 14) return `${days} days ago`;
+  if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
+  return `${Math.floor(days / 30)} months ago`;
+}

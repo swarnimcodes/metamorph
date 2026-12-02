@@ -21,6 +21,8 @@ export function workoutChanged(client: QueryClient = queryClient): Promise<void>
     client.invalidateQueries({ queryKey: keys.workouts.all }),
     client.invalidateQueries({ queryKey: keys.stats.all }),
     client.invalidateQueries({ queryKey: keys.lastSession.all }),
+    // Starting or deleting a workout from a day changes when the day was last done, and so the day that is next.
+    client.invalidateQueries({ queryKey: keys.programs.active() }),
   ]).then(() => undefined);
 }
 
@@ -65,7 +67,13 @@ export function clearAll(client: QueryClient = queryClient): void {
   client.clear();
 }
 
-/** A split was created, renamed or deleted: the list shows names and counts. A split's own page is set from the server's answer. */
+/**
+ * A split was created, renamed, deleted or made active, or its days changed: the list shows names and counts and
+ * Train shows the active one. A split's own page is set from the server's answer.
+ */
 export function splitListChanged(client: QueryClient = queryClient): Promise<void> {
-  return client.invalidateQueries({ queryKey: keys.programs.list() });
+  return Promise.all([
+    client.invalidateQueries({ queryKey: keys.programs.list() }),
+    client.invalidateQueries({ queryKey: keys.programs.active() }),
+  ]).then(() => undefined);
 }
