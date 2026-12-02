@@ -78,8 +78,8 @@ export function useConsistency(weeks?: number, back = 0) {
   return { data: q.data ?? null, error: q.isError && !q.data ? message(q.error) : null, retry: () => void q.refetch() };
 }
 
-export function useStatsExercises() {
-  const q = useQuery({ queryKey: keys.stats.exercises(), queryFn: () => api.statsExercises() });
+export function useStatsExercises(enabled = true) {
+  const q = useQuery({ queryKey: keys.stats.exercises(), queryFn: () => api.statsExercises(), enabled });
   return { data: q.data ?? null, error: q.isError && !q.data ? message(q.error) : null, retry: () => void q.refetch() };
 }
 

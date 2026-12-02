@@ -64,6 +64,8 @@ export interface Exercise {
   status: "official" | "user" | string;
   /** Variation tags the search query asked for (e.g. "preacher curl" suggests `preacher`). */
   suggested_tag_ids: string[];
+  /** The variations listed for this exercise, by category then name. A guide, not a restriction; absent from older servers. */
+  variation_tag_ids?: string[];
 }
 
 export interface Tag {

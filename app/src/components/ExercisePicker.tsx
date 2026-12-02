@@ -1,7 +1,8 @@
 import { Toggle } from "@base-ui/react/toggle";
 import { useEffect, useMemo, useState } from "react";
-import type { Exercise, TagCategory } from "../api/types";
-import { useExerciseSearch, useTags } from "../lib/queries";
+import type { Exercise, Tag, TagCategory } from "../api/types";
+import { useExerciseSearch, useStatsExercises, useTags } from "../lib/queries";
+import { groupTags, shownTagIds, toggleTag } from "../lib/variations";
 import { useWorkout } from "../stores/workout";
 import { Sheet } from "./Sheet";
 
@@ -19,7 +20,6 @@ const CATEGORY_LABEL: Record<TagCategory, string> = {
   stance: "Stance",
   other: "Other",
 };
-const CATEGORY_ORDER: TagCategory[] = ["equipment", "grip", "angle", "stance", "other"];
 
 export function ExercisePicker({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const addExercise = useWorkout((s) => s.addExercise);
@@ -30,6 +30,9 @@ export function ExercisePicker({ open, onOpenChange }: { open: boolean; onOpenCh
   const [chosen, setChosen] = useState<Exercise | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  // What you have already logged on an exercise always stays on offer.
+  const { data: logged } = useStatsExercises(open);
 
   // Reset when the sheet closes.
   useEffect(() => {
@@ -37,6 +40,7 @@ export function ExercisePicker({ open, onOpenChange }: { open: boolean; onOpenCh
       setQ("");
       setChosen(null);
       setSelected(new Set());
+      setShowAll(false);
     }
   }, [open]);
 
@@ -44,16 +48,17 @@ export function ExercisePicker({ open, onOpenChange }: { open: boolean; onOpenCh
 
   function choose(ex: Exercise) {
     setSelected(new Set(ex.suggested_tag_ids));
+    setShowAll(false);
     setChosen(ex);
   }
 
-  const grouped = useMemo(
-    () =>
-      CATEGORY_ORDER.map((c) => ({ category: c, tags: (tags ?? []).filter((t) => t.category === c) })).filter(
-        (g) => g.tags.length > 0,
-      ),
-    [tags],
-  );
+  // The exercise's own variations up front; everything else a tap away.
+  const { upFront, others } = useMemo(() => {
+    const all = tags ?? [];
+    if (!chosen) return { upFront: [] as Tag[], others: [] as Tag[] };
+    const shown = shownTagIds(chosen, all, logged ?? []);
+    return { upFront: all.filter((t) => shown.has(t.id)), others: all.filter((t) => !shown.has(t.id)) };
+  }, [chosen, tags, logged]);
 
   async function add() {
     if (!chosen) return;
@@ -63,13 +68,21 @@ export function ExercisePicker({ open, onOpenChange }: { open: boolean; onOpenCh
     if (ok) onOpenChange(false);
   }
 
-  const toggle = (id: string, on: boolean) =>
-    setSelected((s) => {
-      const next = new Set(s);
-      if (on) next.add(id);
-      else next.delete(id);
-      return next;
-    });
+  const toggle = (id: string, on: boolean) => setSelected((s) => toggleTag(s, tags ?? [], id, on));
+
+  const chips = (list: Tag[]) =>
+    groupTags(list).map((g) => (
+      <section key={g.category} aria-label={CATEGORY_LABEL[g.category]}>
+        <h3 className="group-title">{CATEGORY_LABEL[g.category]}</h3>
+        <div className="chips">
+          {g.tags.map((t) => (
+            <Toggle key={t.id} className="chip toggle" pressed={selected.has(t.id)} onPressedChange={(on) => toggle(t.id, on)}>
+              {t.name}
+            </Toggle>
+          ))}
+        </div>
+      </section>
+    ));
 
   return (
     <Sheet
@@ -121,23 +134,15 @@ export function ExercisePicker({ open, onOpenChange }: { open: boolean; onOpenCh
           <p className="dim">Pick the variation, if any. You can leave this empty.</p>
           {tagsFailed && <p className="error">Couldn't load variations. You can still add the exercise.</p>}
           {!tags && !tagsFailed && <p className="dim">Loading…</p>}
-          {grouped.map((g) => (
-            <section key={g.category} aria-label={CATEGORY_LABEL[g.category]}>
-              <h3 className="group-title">{CATEGORY_LABEL[g.category]}</h3>
-              <div className="chips">
-                {g.tags.map((t) => (
-                  <Toggle
-                    key={t.id}
-                    className="chip toggle"
-                    pressed={selected.has(t.id)}
-                    onPressedChange={(on) => toggle(t.id, on)}
-                  >
-                    {t.name}
-                  </Toggle>
-                ))}
-              </div>
-            </section>
-          ))}
+          {chips(upFront)}
+          {tags && others.length > 0 && (
+            <>
+              <button className="btn" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+                {showAll ? "Fewer variations" : upFront.length ? "More variations" : "Variations"}
+              </button>
+              {showAll && chips(others)}
+            </>
+          )}
           <button className="btn primary big sticky-action" onClick={add} disabled={adding}>
             {adding ? "Adding…" : selected.size ? `Add with ${selected.size} variation${selected.size > 1 ? "s" : ""}` : "Add exercise"}
           </button>
