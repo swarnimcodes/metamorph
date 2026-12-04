@@ -1,9 +1,9 @@
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LineChart } from "../components/LineChart";
 import { formatDay } from "../lib/format";
-import { axisUnit, formatTick, formatValue, metricsFor, recordsFor, seriesFor, setsText, type MetricId, type Quantity } from "../lib/progress";
+import { axisUnit, formatTick, formatValue, metricsFor, recordsFor, seriesFor, setsText, variantsCombine, type MetricId, type Quantity } from "../lib/progress";
 import { weightLabel } from "../lib/units";
 import { navigate, paths } from "../router";
 import { useAuth } from "../stores/auth";
@@ -21,6 +21,11 @@ export function ExerciseProgress({ id, variant, from }: { id: string; variant: s
 
   const variants = useMemo(() => (exercises ?? []).filter((x) => x.exercise_id === id), [exercises, id]);
   const current = variant === null ? null : variants.find((v) => v.variant_key === variant);
+  // Variations that record different things (added weight vs a machine's stack) are never charted as one.
+  const combine = variantsCombine(variants);
+  useEffect(() => {
+    if (variant === null && !combine) navigate(paths.exercise(id, variants[0].variant_key, from), { replace: true });
+  }, [variant, combine, variants, id, from]);
   const metrics = useMemo(() => (data ? metricsFor(data.kind, data.points) : []), [data]);
   const metric = metrics.find((m) => m.id === metricId) ?? metrics[0];
   const series = useMemo(() => (data && metric ? seriesFor(data.points, metric, unit) : []), [data, metric, unit]);
@@ -35,7 +40,7 @@ export function ExerciseProgress({ id, variant, from }: { id: string; variant: s
 
   const sessions = data ? [...data.points].reverse() : [];
   const records = data ? recordsFor(data.points, metrics, unit) : [];
-  const weighted = data?.kind === "weight_reps" || data?.kind === "bodyweight_reps";
+  const weighted = data?.kind === "weight_reps" || data?.kind === "bodyweight_reps" || data?.kind === "assisted_reps";
 
   return (
     <main className="screen medium">
@@ -63,7 +68,7 @@ export function ExerciseProgress({ id, variant, from }: { id: string; variant: s
                 value={variant === null ? "*" : variant}
                 onChange={(e) => navigate(paths.exercise(id, e.target.value === "*" ? null : e.target.value, from), { replace: true })}
               >
-                <option value="*">All variations</option>
+                {combine && <option value="*">All variations</option>}
                 {variants.map((v) => (
                   <option key={v.variant_key} value={v.variant_key}>{v.variant_label || "No variation"}</option>
                 ))}

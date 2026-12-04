@@ -2,7 +2,11 @@
 // timestamps, decimals as JSON numbers, ids as UUID strings.
 
 export type UnitSystem = "metric" | "imperial";
-export type ExerciseKind = "weight_reps" | "bodyweight_reps" | "duration" | "distance";
+/**
+ * What a set records. bodyweight_reps: the weight is added to the body. assisted_reps: the weight is the assistance
+ * (a machine's counterweight or a band), so less is stronger and it is not weight lifted.
+ */
+export type ExerciseKind = "weight_reps" | "bodyweight_reps" | "assisted_reps" | "duration" | "distance";
 export type SetType = "working" | "warmup" | "drop" | "failure";
 export type TagCategory = "equipment" | "grip" | "angle" | "stance" | "other";
 

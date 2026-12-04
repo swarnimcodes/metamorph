@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProgressPoint, ProgressSet } from "../api/types";
 import {
-  axisUnit, bestIndex, bestSet, formatDistance, formatTime, formatValue, heaviestSet, metricsFor, recordsFor, seriesFor, setsText,
+  axisUnit, bestIndex, bestSet, formatDistance, formatTime, formatValue, heaviestSet, leastAssistedSet, metricsFor, recordsFor, seriesFor, setsText, variantsCombine,
 } from "./progress";
 
 const set = (weight_kg: number | null, reps: number | null): ProgressSet => ({ weight_kg, reps, duration_s: null, distance_m: null });
@@ -18,7 +18,16 @@ describe("metricsFor", () => {
   });
   it("bodyweight_reps offers added weight only when weighted", () => {
     expect(metricsFor("bodyweight_reps", [pt({ total_reps: 10 })]).map((m) => m.id)).toEqual(["top_reps", "total_reps"]);
-    expect(metricsFor("bodyweight_reps", [pt({ top_weight_kg: 10 })]).map((m) => m.id)).toEqual(["top_reps", "total_reps", "top_weight"]);
+    expect(metricsFor("bodyweight_reps", [pt({ top_weight_kg: 10 }), pt({ total_reps: 10 })]).map((m) => m.id))
+      .toEqual(["top_reps", "total_reps", "top_weight"]);
+  });
+  it("bodyweight_reps leads with added weight when every session added some", () => {
+    expect(metricsFor("bodyweight_reps", [pt({ top_weight_kg: 10 }), pt({ top_weight_kg: 15 })]).map((m) => m.id))
+      .toEqual(["top_weight", "top_reps", "total_reps"]);
+  });
+  it("assisted_reps leads with the least assistance", () => {
+    expect(metricsFor("assisted_reps", [pt({ top_weight_kg: 20 })]).map((m) => m.id)).toEqual(["least_assist", "top_reps", "total_reps"]);
+    expect(metricsFor("assisted_reps", [pt({ total_reps: 10 })]).map((m) => m.id)).toEqual(["top_reps", "total_reps"]);
   });
   it("duration and distance", () => {
     expect(metricsFor("duration", []).map((m) => m.label)).toEqual(["Longest", "Total time"]);
@@ -95,5 +104,44 @@ describe("formatting", () => {
     expect(axisUnit("time", 90)).toBe(1);
     expect(axisUnit("distance", 10000)).toBe(1000);
     expect(axisUnit("weight", 500)).toBe(1);
+  });
+});
+
+describe("variantsCombine", () => {
+  it("combines variants that record the same thing", () => {
+    expect(variantsCombine([])).toBe(true);
+    expect(variantsCombine([{ kind: "bodyweight_reps" }])).toBe(true);
+    expect(variantsCombine([{ kind: "bodyweight_reps" }, { kind: "bodyweight_reps" }])).toBe(true);
+  });
+
+  it("keeps apart variants where one records added weight and another the stack", () => {
+    expect(variantsCombine([{ kind: "bodyweight_reps" }, { kind: "weight_reps" }])).toBe(false);
+  });
+});
+
+describe("assisted progress", () => {
+  const sessions = [
+    pt({ date: "2026-10-01", top_weight_kg: 25, set_list: [set(30, 8), set(25, 6)] }),
+    pt({ date: "2026-10-08", top_weight_kg: 15, set_list: [set(15, 5), set(15, 7)] }),
+    pt({ date: "2026-10-15", top_weight_kg: 20, set_list: [set(20, 10)] }),
+  ];
+  const [least] = metricsFor("assisted_reps", sessions);
+
+  it("picks the least assisted set, most reps breaking ties", () => {
+    expect(leastAssistedSet([set(30, 8), set(15, 5), set(15, 7), set(null, 12)])).toEqual(set(15, 7));
+    expect(leastAssistedSet([set(null, 12)])).toBeNull();
+  });
+
+  it("charts assistance below zero so less of it is higher", () => {
+    expect(seriesFor(sessions, least, "metric").map((s) => s.value)).toEqual([-25, -15, -20]);
+    expect(seriesFor(sessions, least, "metric")[1].text).toBe("−15 kg × 7");
+  });
+
+  it("records the least assistance as the best", () => {
+    expect(recordsFor(sessions, [least], "metric")).toEqual([{ label: "Least assistance", value: "−15 kg × 7", date: "2026-10-08" }]);
+  });
+
+  it("shows sets as assistance", () => {
+    expect(setsText("assisted_reps", [set(20, 8), set(null, 5)], "metric")).toBe("−20×8, 5");
   });
 });

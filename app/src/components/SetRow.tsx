@@ -26,12 +26,27 @@ export function setColumns(kind: ExerciseKind, unit: UnitSystem): { label: strin
       return [w, { label: "reps", grow: 2 }];
     case "bodyweight_reps":
       return [{ label: "reps", grow: 2 }, { label: `+ ${weightLabel(unit)}`, grow: 3 }];
+    case "assisted_reps":
+      return [{ label: "reps", grow: 2 }, { label: `assist ${weightLabel(unit)}`, grow: 3 }];
     case "duration":
       return [{ label: "seconds", grow: 1 }];
     case "distance":
       return [{ label: "metres", grow: 3 }, { label: "seconds", grow: 2 }];
   }
 }
+
+/** Whether a kind's sets are reps, so reps in reserve applies. */
+export const tracksReps = (kind: ExerciseKind): boolean =>
+  kind === "weight_reps" || kind === "bodyweight_reps" || kind === "assisted_reps";
+
+/** What the weight field of a set means for each kind. */
+const WEIGHT_NAME: Record<ExerciseKind, string> = {
+  weight_reps: "weight",
+  bodyweight_reps: "added weight",
+  assisted_reps: "assistance",
+  duration: "weight",
+  distance: "weight",
+};
 
 interface Props {
   weId: string;
@@ -47,7 +62,7 @@ export const SetRow = memo(function SetRow({ weId, set, index, kind, unit }: Pro
   const deleteSet = useWorkout((s) => s.deleteSet);
   const [typeOpen, setTypeOpen] = useState(false);
   const [rirOpen, setRirOpen] = useState(false);
-  const tracksRir = kind === "weight_reps" || kind === "bodyweight_reps";
+  const tracksRir = tracksReps(kind);
   const n = index + 1;
   const type = TYPES.find((t) => t.value === set.set_type) ?? TYPES[0];
   const save = (patch: SetInput) => void updateSet(weId, set.id, patch);
@@ -55,14 +70,14 @@ export const SetRow = memo(function SetRow({ weId, set, index, kind, unit }: Pro
   const w = (
     <NumField
       key="w"
-      label={`Set ${n} ${kind === "bodyweight_reps" ? "added weight" : "weight"} (${weightLabel(unit)})`}
+      label={`Set ${n} ${WEIGHT_NAME[kind]} (${weightLabel(unit)})`}
       grow={3}
       value={kgToDisplay(set.weight_kg, unit)}
       onCommit={(v) => save({ weight_kg: displayToKg(v, unit) })}
     />
   );
   const reps = (
-    <NumField key="r" label={`Set ${n} reps`} grow={kind === "bodyweight_reps" ? 2 : 2} integer value={set.reps} onCommit={(v) => save({ reps: v })} />
+    <NumField key="r" label={`Set ${n} reps`} grow={2} integer value={set.reps} onCommit={(v) => save({ reps: v })} />
   );
   const dur = (
     <NumField key="d" label={`Set ${n} duration (seconds)`} grow={kind === "duration" ? 1 : 2} integer value={set.duration_s} onCommit={(v) => save({ duration_s: v })} />
@@ -73,6 +88,7 @@ export const SetRow = memo(function SetRow({ weId, set, index, kind, unit }: Pro
   const fields = {
     weight_reps: [w, reps],
     bodyweight_reps: [reps, w],
+    assisted_reps: [reps, w],
     duration: [dur],
     distance: [dist, dur],
   }[kind];

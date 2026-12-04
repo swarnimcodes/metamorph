@@ -9,6 +9,7 @@ import { Sheet } from "./Sheet";
 const KIND_LABEL = {
   weight_reps: "Weight × reps",
   bodyweight_reps: "Bodyweight",
+  assisted_reps: "Assisted",
   duration: "Duration",
   distance: "Distance",
 } as const;

@@ -71,7 +71,7 @@ export function WorkoutView({ w, unit, progressFrom }: { w: Workout; unit: UnitS
                 {we.sets.map((s, i) => (
                   <li key={s.id} data-type={s.set_type}>
                     <span className="recap-n">{i + 1}</span>
-                    <span>{formatSet(s, exerciseUnit(we, unit)) || "—"}</span>
+                    <span>{formatSet(s, exerciseUnit(we, unit), we.kind) || "—"}</span>
                     {s.set_type !== "working" && <span className="chip static">{s.set_type}</span>}
                   </li>
                 ))}

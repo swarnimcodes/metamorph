@@ -13,4 +13,15 @@ describe("workout summary", () => {
     expect(workoutVolumeKg(x)).toBe(40 * 8 + 42.5 * 5);
     expect(workingSetCount(x)).toBe(4);
   });
+
+  it("leaves assistance out of the volume", () => {
+    const x = {
+      exercises: [
+        { kind: "assisted_reps", sets: [set("working", 30, 8)] },
+        { kind: "weight_reps", sets: [set("working", 40, 5)] },
+      ],
+    } as unknown as Pick<Workout, "exercises">;
+    expect(workoutVolumeKg(x)).toBe(200);
+    expect(workingSetCount(x)).toBe(2);
+  });
 });

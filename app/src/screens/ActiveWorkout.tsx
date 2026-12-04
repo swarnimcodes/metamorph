@@ -5,7 +5,7 @@ import { ExercisePicker } from "../components/ExercisePicker";
 import { ExternalLink } from "../components/ExternalLink";
 import { GymPicker } from "../components/GymPicker";
 import { directionsUrl } from "../lib/gyms";
-import { SetRow, setColumns } from "../components/SetRow";
+import { SetRow, setColumns, tracksReps } from "../components/SetRow";
 import { WorkoutTimes } from "../components/WorkoutTimes";
 import { Confirm, Sheet } from "../components/Sheet";
 import { formatDate, formatDuration, formatElapsed, formatSet, formatTime } from "../lib/format";
@@ -195,7 +195,7 @@ const ExerciseCard = memo(function ExerciseCard({ we, live }: { we: WorkoutExerc
   }, [live, we.exercise_id, we.variant_key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ref = live ? referenceSet(hint, we.sets.length) : undefined;
-  const hintText = ref ? formatSet(ref, unit) : "";
+  const hintText = ref ? formatSet(ref, unit, kind) : "";
 
   return (
     <section className="card exercise" aria-label={we.exercise_name}>
@@ -234,7 +234,7 @@ const ExerciseCard = memo(function ExerciseCard({ we, live }: { we: WorkoutExerc
               <span key={c.label} style={{ flexGrow: c.grow }}>{c.label}</span>
             ))}
           </div>
-          {(kind === "weight_reps" || kind === "bodyweight_reps") && <span className="sh-rir" />}
+          {tracksReps(kind) && <span className="sh-rir" />}
           <span className="sh-x" />
         </div>
       )}

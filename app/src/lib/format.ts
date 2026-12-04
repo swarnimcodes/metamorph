@@ -46,13 +46,17 @@ export const plural = (n: number, one: string, many = one + "s"): string => `${n
 export const hasValues = (s: WorkoutSet): boolean =>
   s.weight_kg !== null || s.reps !== null || s.duration_s !== null || s.distance_m !== null;
 
-import type { UnitSystem } from "../api/types";
+import type { ExerciseKind, UnitSystem } from "../api/types";
 import { formatWeight } from "./units";
 
-/** "40 kg × 8", "12 reps", "45 s", "1000 m · 4:10" — independent of exercise kind. */
-export function formatSet(s: WorkoutSet, unit: UnitSystem): string {
+/**
+ * "40 kg × 8", "12 reps", "45 s", "1000 m · 4:10". The weight is signed by what it means for the exercise's kind:
+ * "+10 kg" added to the body, "−20 kg" of assistance.
+ */
+export function formatSet(s: WorkoutSet, unit: UnitSystem, kind?: ExerciseKind): string {
   const parts: string[] = [];
-  const w = s.weight_kg !== null ? formatWeight(s.weight_kg, unit) : "";
+  const sign = kind === "bodyweight_reps" ? "+" : kind === "assisted_reps" ? "−" : "";
+  const w = s.weight_kg !== null ? sign + formatWeight(s.weight_kg, unit) : "";
   if (w && s.reps !== null) parts.push(`${w} × ${s.reps}`);
   else if (w) parts.push(w);
   else if (s.reps !== null) parts.push(plural(s.reps, "rep"));

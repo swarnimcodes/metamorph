@@ -4,7 +4,7 @@ import type { ExerciseKind, ProgressPoint, ProgressSet, UnitSystem } from "../ap
 import { kgToDisplay, weightLabel } from "./units";
 
 export type MetricId =
-  | "top_weight" | "best_set"
+  | "top_weight" | "best_set" | "least_assist"
   | "top_reps" | "total_reps"
   | "best_time" | "total_time"
   | "best_distance" | "total_distance";
@@ -88,6 +88,31 @@ function heaviestMetric(label: string, caption: string, prefix: "" | "+"): Metri
 const HEAVIEST = heaviestMetric("Heaviest weight", "Heaviest weight lifted", "");
 const ADDED = heaviestMetric("Added weight", "Most weight added", "+");
 
+/** The set with the least assistance; of several at that assistance, the one with the most reps. */
+export function leastAssistedSet(sets: ProgressSet[]): ProgressSet | null {
+  let best: ProgressSet | null = null;
+  for (const s of sets) {
+    if (s.weight_kg === null) continue;
+    if (!best || s.weight_kg < best.weight_kg! || (s.weight_kg === best.weight_kg && (s.reps ?? 0) > (best.reps ?? 0))) best = s;
+  }
+  return best;
+}
+
+/**
+ * Least assistance, charted below zero (20 kg of help is -20) so the line climbs as you get stronger and the
+ * highest point is the best session, like every other chart.
+ */
+const LEAST_ASSIST: MetricDef = {
+  id: "least_assist", label: "Least assistance", quantity: "weight", zeroBased: false, record: true,
+  caption: (u) => `Least assistance each session (${weightLabel(u)}, nearer 0 is stronger)`,
+  read: (p, unit) => {
+    const s = leastAssistedSet(p.set_list);
+    if (!s) return null;
+    const assist = kgToDisplay(s.weight_kg, unit)!;
+    return { value: -assist, tie: s.reps ?? 0, text: `−${weightText(assist, unit)}${s.reps === null ? "" : ` × ${s.reps}`}` };
+  },
+};
+
 const BEST_SET: MetricDef = {
   id: "best_set", label: "Best set", quantity: "load", zeroBased: false, record: true,
   caption: (u) => `Best set each session: weight × reps (${weightLabel(u)})`,
@@ -114,13 +139,28 @@ const TOTAL_TIME = simple("total_time", "Total time", "All time in the session",
 const BEST_DISTANCE = simple("best_distance", "Longest", "Longest single set each session", "distance", false, (p) => p.best_distance_m);
 const TOTAL_DISTANCE = simple("total_distance", "Total distance", "All distance in the session", "distance", true, (p) => p.total_distance_m);
 
+/**
+ * Whether "All variations" can be charted as one: only when every logged variant records the same thing. A variation
+ * can log differently (Back Extension on the machine records the stack, on the bench added weight), and one line
+ * through both would compare numbers that mean different things.
+ */
+export function variantsCombine(variants: { kind: ExerciseKind }[]): boolean {
+  return variants.every((v) => v.kind === variants[0].kind);
+}
+
 /** The charts offered for an exercise; the first is shown to begin with. */
 export function metricsFor(kind: ExerciseKind, points: ProgressPoint[]): MetricDef[] {
   switch (kind) {
     case "weight_reps":
       return [HEAVIEST, BEST_SET];
-    case "bodyweight_reps":
-      return points.some((p) => p.top_weight_kg !== null) ? [TOP_REPS, TOTAL_REPS, ADDED] : [TOP_REPS, TOTAL_REPS];
+    case "bodyweight_reps": {
+      // Weighted Dip and the like: when every session added weight, that is what the exercise is about.
+      const weighted = points.filter((p) => p.top_weight_kg !== null).length;
+      if (weighted === 0) return [TOP_REPS, TOTAL_REPS];
+      return weighted === points.length ? [ADDED, TOP_REPS, TOTAL_REPS] : [TOP_REPS, TOTAL_REPS, ADDED];
+    }
+    case "assisted_reps":
+      return points.some((p) => p.top_weight_kg !== null) ? [LEAST_ASSIST, TOP_REPS, TOTAL_REPS] : [TOP_REPS, TOTAL_REPS];
     case "duration":
       return [BEST_TIME, TOTAL_TIME];
     case "distance":
@@ -176,8 +216,10 @@ export function setsText(kind: ExerciseKind, sets: ProgressSet[], unit: UnitSyst
   const parts = sets.map((s) => {
     switch (kind) {
       case "weight_reps":
-      case "bodyweight_reps": {
-        const weight = s.weight_kg === null ? null : `${kind === "bodyweight_reps" ? "+" : ""}${trim(kgToDisplay(s.weight_kg, unit)!, 2)}`;
+      case "bodyweight_reps":
+      case "assisted_reps": {
+        const sign = kind === "bodyweight_reps" ? "+" : kind === "assisted_reps" ? "−" : "";
+        const weight = s.weight_kg === null ? null : `${sign}${trim(kgToDisplay(s.weight_kg, unit)!, 2)}`;
         if (s.reps === null) return weight;
         return weight === null ? `${s.reps}` : `${weight}×${s.reps}`;
       }

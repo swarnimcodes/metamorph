@@ -18,6 +18,7 @@ export function referenceSet(hint: LastSession | null | undefined, index: number
 const FIELDS_BY_KIND: Record<ExerciseKind, (keyof SetInput)[]> = {
   weight_reps: ["weight_kg", "reps"],
   bodyweight_reps: ["reps", "weight_kg"],
+  assisted_reps: ["reps", "weight_kg"],
   duration: ["duration_s"],
   distance: ["distance_m", "duration_s"],
 };
