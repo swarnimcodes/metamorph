@@ -1,4 +1,5 @@
-import { Dialog } from "@base-ui/react/dialog";
+import { AlertDialog } from "@base-ui/react/alert-dialog";
+import { Drawer } from "@base-ui/react/drawer";
 import type { ReactNode } from "react";
 
 interface Props {
@@ -15,24 +16,28 @@ interface Props {
   tall?: boolean;
 }
 
-/** Bottom sheet on phones, centered card on wide screens. Focus trap/restore come from Base UI. */
+/** Bottom sheet on phones (swipe it down to close), centered card on wide screens. Focus trap/restore come from Base UI. */
 export function Sheet({ open, onOpenChange, title, children, leading, tall }: Props) {
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="backdrop" />
-        <Dialog.Popup className={tall ? "sheet tall" : "sheet"}>
-          <header className="sheet-head">
-            {leading}
-            <Dialog.Title className="sheet-title">{title}</Dialog.Title>
-            <Dialog.Close className="icon-btn" aria-label="Close">
-              <span aria-hidden>✕</span>
-            </Dialog.Close>
-          </header>
-          <div className="sheet-body">{children}</div>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Drawer.Root open={open} onOpenChange={onOpenChange}>
+      <Drawer.Portal>
+        <Drawer.Backdrop className="backdrop" />
+        <Drawer.Viewport className="sheet-viewport">
+          <Drawer.Popup className={tall ? "sheet tall" : "sheet"}>
+            <Drawer.Content className="sheet-content">
+              <header className="sheet-head">
+                {leading}
+                <Drawer.Title className="sheet-title">{title}</Drawer.Title>
+                <Drawer.Close className="icon-btn" aria-label="Close">
+                  <span aria-hidden>✕</span>
+                </Drawer.Close>
+              </header>
+              <div className="sheet-body">{children}</div>
+            </Drawer.Content>
+          </Drawer.Popup>
+        </Drawer.Viewport>
+      </Drawer.Portal>
+    </Drawer.Root>
   );
 }
 
@@ -50,20 +55,20 @@ interface ConfirmProps {
 
 export function Confirm({ open, onOpenChange, title, description, confirmLabel, onConfirm, busy, tone = "danger" }: ConfirmProps) {
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="backdrop" />
-        <Dialog.Popup className="sheet confirm">
-          <Dialog.Title className="sheet-title">{title}</Dialog.Title>
-          <Dialog.Description className="dim">{description}</Dialog.Description>
+    <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
+      <AlertDialog.Portal>
+        <AlertDialog.Backdrop className="backdrop" />
+        <AlertDialog.Popup className="confirm-sheet">
+          <AlertDialog.Title className="sheet-title">{title}</AlertDialog.Title>
+          <AlertDialog.Description className="dim">{description}</AlertDialog.Description>
           <div className="row-actions">
-            <Dialog.Close className="btn">Cancel</Dialog.Close>
+            <AlertDialog.Close className="btn">Cancel</AlertDialog.Close>
             <button className={tone === "danger" ? "btn danger" : "btn primary"} onClick={onConfirm} disabled={busy}>
               {confirmLabel}
             </button>
           </div>
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </AlertDialog.Popup>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
   );
 }

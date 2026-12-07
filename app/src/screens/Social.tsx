@@ -1,3 +1,5 @@
+import { Collapsible } from "@base-ui/react/collapsible";
+import { Tabs } from "@base-ui/react/tabs";
 import { useEffect, useState } from "react";
 import { CreateGym } from "../components/CreateGym";
 import { ExternalLink } from "../components/ExternalLink";
@@ -34,17 +36,18 @@ export function Social() {
         </button>
       </header>
 
-      <div className="social-tabs" role="group" aria-label="Social sections">
-        {SECTIONS.map((s) => (
-          <button key={s.id} className="btn" aria-pressed={section === s.id} onClick={() => setSection(s.id)}>
-            {s.label}
-          </button>
-        ))}
-      </div>
-
-      {section === "friends" && <FriendsSection onFind={() => setSection("find")} />}
-      {section === "find" && <FindSection />}
-      {section === "gyms" && <GymsSection />}
+      <Tabs.Root value={section} onValueChange={(v) => setSection(v as Section)} className="stack">
+        <Tabs.List className="social-tabs" aria-label="Social sections">
+          {SECTIONS.map((s) => (
+            <Tabs.Tab key={s.id} value={s.id} className="btn">
+              {s.label}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+        <Tabs.Panel value="friends"><FriendsSection onFind={() => setSection("find")} /></Tabs.Panel>
+        <Tabs.Panel value="find"><FindSection /></Tabs.Panel>
+        <Tabs.Panel value="gyms"><GymsSection /></Tabs.Panel>
+      </Tabs.Root>
     </main>
   );
 }
@@ -91,12 +94,14 @@ function FriendsSection({ onFind }: { onFind: () => void }) {
       )}
 
       {blocked.length > 0 && (
-        <details className="stack">
-          <summary className="dim">Blocked · {blocked.length}</summary>
-          <ul className="card people-list">
-            {blocked.map((p) => <PersonRow key={p.id} person={p} />)}
-          </ul>
-        </details>
+        <Collapsible.Root className="collapsible stack">
+          <Collapsible.Trigger className="collapsible-trigger dim">Blocked · {blocked.length}</Collapsible.Trigger>
+          <Collapsible.Panel className="collapsible-panel">
+            <ul className="card people-list">
+              {blocked.map((p) => <PersonRow key={p.id} person={p} />)}
+            </ul>
+          </Collapsible.Panel>
+        </Collapsible.Root>
       )}
     </div>
   );

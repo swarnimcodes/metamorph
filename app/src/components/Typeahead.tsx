@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Combobox } from "@base-ui/react/combobox";
+import { useEffect, useId, useRef, useState } from "react";
 import { filterOptions, fold, type Option } from "../lib/typeahead";
 
 interface Props {
@@ -15,103 +16,95 @@ interface Props {
 }
 
 /**
- * A text field with a list of matches under it. Inline rather than a floating popup, so it behaves inside the
- * bottom sheet and with the on-screen keyboard open.
+ * A text field with a list of matches under it, built on Base UI's Combobox for the keyboard and screen-reader
+ * behaviour. The list is inline rather than a floating popup, so it behaves inside the bottom sheet and with the
+ * on-screen keyboard open. Matching is ours (`filterOptions`: accents folded, prefix matches first).
  */
 export function Typeahead({ label, options, mode, value, onChange, placeholder, disabled, required }: Props) {
   const id = useId();
-  const listId = `${id}-list`;
   const labelOf = (v: string) => (mode === "free" ? v : (options.find((o) => o.value === v)?.label ?? ""));
   const [text, setText] = useState(labelOf(value));
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const focused = useRef(false);
+  const [listOpen, setListOpen] = useState(false);
+  const typing = useRef(false);
 
   // Follow the value from outside (another field changed it, the options finished loading) unless being typed in.
   useEffect(() => {
-    if (!focused.current) setText(labelOf(value));
+    if (!typing.current) setText(labelOf(value));
   }, [value, options]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = text === labelOf(value) && mode === "pick" ? "" : text;
   const matches = filterOptions(options, shown);
-
-  function choose(o: Option) {
-    onChange(o.value);
-    setText(o.label);
-    setOpen(false);
-  }
+  const selected = mode === "pick" ? (options.find((o) => o.value === value) ?? null) : null;
 
   function leave() {
-    focused.current = false;
-    setOpen(false);
+    typing.current = false;
+    setListOpen(false);
     if (mode === "free") return;
     const exact = options.find((o) => fold(o.label) === fold(text));
-    if (exact) choose(exact);
-    else if (!text.trim()) onChange("");
+    if (exact) {
+      setText(exact.label);
+      onChange(exact.value);
+    } else if (!text.trim()) onChange("");
     else setText(labelOf(value));
-  }
-
-  function onKeyDown(e: KeyboardEvent) {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      setOpen(true);
-      setActive((a) => (matches.length ? (a + (e.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length : 0));
-    } else if (e.key === "Enter" && open && matches[active]) {
-      e.preventDefault();
-      choose(matches[active]);
-    } else if (e.key === "Escape" && open) {
-      e.stopPropagation();
-      setOpen(false);
-    }
   }
 
   return (
     <div className="field typeahead">
       <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        role="combobox"
-        aria-expanded={open && matches.length > 0}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        aria-activedescendant={open && matches[active] ? `${id}-${active}` : undefined}
-        autoComplete="off"
-        autoCapitalize="words"
-        placeholder={placeholder}
+      <Combobox.Root<Option>
+        items={matches}
+        filter={null}
+        inline
+        open
+        value={selected}
+        onValueChange={(o) => {
+          if (!o) return;
+          setText(o.label);
+          setListOpen(false);
+          onChange(o.value);
+        }}
+        inputValue={text}
+        onInputValueChange={(t, details) => {
+          if (details.reason === "input-change") {
+            typing.current = true;
+            setListOpen(true);
+            setText(t);
+            if (mode === "free") onChange(t);
+          }
+        }}
+        itemToStringLabel={(o) => o.label}
+        isItemEqualToValue={(a, b) => a.value === b.value}
+        autoHighlight
         disabled={disabled}
-        required={required}
-        value={text}
-        onFocus={() => {
-          focused.current = true;
-          setOpen(true);
-        }}
-        onBlur={leave}
-        onKeyDown={onKeyDown}
-        onChange={(e) => {
-          setText(e.target.value);
-          setActive(0);
-          setOpen(true);
-          if (mode === "free") onChange(e.target.value);
-        }}
-      />
-      {open && matches.length > 0 && (
-        <ul id={listId} role="listbox" aria-label={label} className="suggest">
-          {matches.map((o, i) => (
-            <li
-              key={o.value}
-              id={`${id}-${i}`}
-              role="option"
-              aria-selected={i === active}
-              data-active={i === active || undefined}
-              // Keep focus in the input so choosing does not blur (and revert) first.
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={() => choose(o)}
-            >
-              {o.label}
-            </li>
-          ))}
-        </ul>
-      )}
+      >
+        <Combobox.Input
+          id={id}
+          autoComplete="off"
+          autoCapitalize="words"
+          placeholder={placeholder}
+          required={required}
+          onFocus={() => {
+            typing.current = true;
+            setListOpen(true);
+          }}
+          onBlur={leave}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && listOpen) {
+              e.stopPropagation();
+              setListOpen(false);
+            } else if (e.key === "ArrowDown" || e.key === "ArrowUp") setListOpen(true);
+          }}
+        />
+        {listOpen && matches.length > 0 && (
+          <Combobox.List aria-label={label} className="suggest">
+            {(o: Option) => (
+              <Combobox.Item key={o.value} value={o} className="suggest-item">
+                {o.label}
+              </Combobox.Item>
+            )}
+          </Combobox.List>
+        )}
+      </Combobox.Root>
     </div>
   );
 }

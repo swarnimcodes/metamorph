@@ -1,3 +1,5 @@
+import { Checkbox } from "@base-ui/react/checkbox";
+import { Toggle } from "@base-ui/react/toggle";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { SplitDays } from "../components/SplitDays";
@@ -46,11 +48,11 @@ export function SplitTemplates() {
     <ul className="list template-list">
       {(templates ?? []).map((t) => (
         <li key={t.id}>
-          <button className={t.id === picked ? "card row-btn template-item on" : "card row-btn template-item"} aria-pressed={t.id === picked} onClick={() => setPicked(t.id)}>
+          <Toggle className="card row-btn template-item" pressed={t.id === picked} onPressedChange={() => setPicked(t.id)}>
             <span className="card-title">{t.name}</span>
             <span className="dim small">{plural(t.day_count, "day")} · {plural(t.exercise_count, "exercise")}</span>
             {t.description && <span className="dim small">{t.description}</span>}
-          </button>
+          </Toggle>
         </li>
       ))}
     </ul>
@@ -68,7 +70,9 @@ export function SplitTemplates() {
           <SplitDays program={template} wide={wide} />
           <div className="template-actions">
             <label className="template-follow">
-              <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />
+              <Checkbox.Root className="checkbox" checked={follow} onCheckedChange={setFollow}>
+                <Checkbox.Indicator className="checkbox-mark">✓</Checkbox.Indicator>
+              </Checkbox.Root>
               <span>Follow it, so Train starts from it</span>
             </label>
             <button className="btn primary big" onClick={() => void use()} disabled={busy}>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Avatar as BaseAvatar } from "@base-ui/react/avatar";
 
 /** Two initials, or the photo when there is one. Strangers never come with a photo, so they get initials. */
 export function initials(name: string): string {
@@ -11,10 +11,10 @@ export function initials(name: string): string {
 
 export function Avatar({ name, url, size = 40 }: { name: string; url?: string | null; size?: number }) {
   // A photo that fails to load (a deleted Google picture, no network) falls back to initials.
-  const [failed, setFailed] = useState(false);
   return (
-    <span className="avatar" style={{ width: size, height: size, fontSize: size * 0.4 }} aria-hidden="true">
-      {url && !failed ? <img src={url} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} /> : initials(name)}
-    </span>
+    <BaseAvatar.Root className="avatar" style={{ width: size, height: size, fontSize: size * 0.4 }} aria-hidden="true">
+      {url && <BaseAvatar.Image src={url} alt="" referrerPolicy="no-referrer" />}
+      <BaseAvatar.Fallback>{initials(name)}</BaseAvatar.Fallback>
+    </BaseAvatar.Root>
   );
 }

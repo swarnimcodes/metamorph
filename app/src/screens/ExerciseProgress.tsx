@@ -2,6 +2,7 @@ import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { useEffect, useMemo, useState } from "react";
 import { LineChart } from "../components/LineChart";
+import { Select } from "../components/Select";
 import { formatDay } from "../lib/format";
 import { axisUnit, formatTick, formatValue, metricsFor, recordsFor, seriesFor, setsText, variantsCombine, type MetricId, type Quantity } from "../lib/progress";
 import { weightLabel } from "../lib/units";
@@ -61,19 +62,15 @@ export function ExerciseProgress({ id, variant, from }: { id: string; variant: s
           </header>
 
           {variants.length > 1 && (
-            <label className="field">
-              Variation
-              <select
-                className="select"
-                value={variant === null ? "*" : variant}
-                onChange={(e) => navigate(paths.exercise(id, e.target.value === "*" ? null : e.target.value, from), { replace: true })}
-              >
-                {combine && <option value="*">All variations</option>}
-                {variants.map((v) => (
-                  <option key={v.variant_key} value={v.variant_key}>{v.variant_label || "No variation"}</option>
-                ))}
-              </select>
-            </label>
+            <Select
+              label="Variation"
+              value={variant === null ? "*" : variant}
+              onChange={(v) => navigate(paths.exercise(id, v === "*" ? null : v, from), { replace: true })}
+              options={[
+                ...(combine ? [{ value: "*", label: "All variations" }] : []),
+                ...variants.map((v) => ({ value: v.variant_key, label: v.variant_label || "No variation" })),
+              ]}
+            />
           )}
 
           {data.points.length === 0 ? (

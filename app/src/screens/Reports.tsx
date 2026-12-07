@@ -1,3 +1,5 @@
+import { Toggle } from "@base-ui/react/toggle";
+import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { useState } from "react";
 import { api } from "../api/client";
 import { formatDate } from "../lib/format";
@@ -31,13 +33,13 @@ export function Reports() {
     <main className="screen medium">
       <button className="btn quiet back" onClick={() => navigate(paths.you)}>‹ You</button>
       <header className="stack-sm"><h1>Reports</h1></header>
-      <div className="social-tabs" role="group" aria-label="Status">
+      <ToggleGroup className="social-tabs two" value={[status]} onValueChange={(v) => v[0] && setStatus(v[0] as typeof status)} aria-label="Status">
         {(["open", "resolved"] as const).map((s) => (
-          <button key={s} className="btn" aria-pressed={status === s} onClick={() => setStatus(s)}>
+          <Toggle key={s} value={s} className="btn">
             {s === "open" ? "Open" : "Resolved"}
-          </button>
+          </Toggle>
         ))}
-      </div>
+      </ToggleGroup>
       {error && <p className="error" role="alert">{error}</p>}
       {loading && <SkeletonRows count={3} label="Loading reports" />}
       {!loading && reports.length === 0 && <p className="dim empty">{status === "open" ? "No open reports." : "Nothing resolved yet."}</p>}

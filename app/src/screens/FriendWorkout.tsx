@@ -1,3 +1,4 @@
+import { Toggle } from "@base-ui/react/toggle";
 import { useState } from "react";
 import { api } from "../api/client";
 import { ReportSheet } from "../components/ReportSheet";
@@ -43,9 +44,9 @@ export function FriendWorkout({ id, workoutId }: { id: string; workoutId: string
         <>
           <WorkoutView w={data.workout} unit={unit} />
           <div className="gym-actions">
-            <button className="btn like-btn" aria-pressed={data.liked} disabled={busy} onClick={() => void toggleLike()}>
+            <Toggle className="btn like-btn" pressed={data.liked} disabled={busy} onPressedChange={() => void toggleLike()}>
               <span className="heart" aria-hidden="true">{data.liked ? "♥" : "♡"}</span> {data.liked ? "Liked" : "Like"}{data.likes > 0 && ` · ${data.likes}`}
-            </button>
+            </Toggle>
             <button className="btn quiet" onClick={() => setReporting(true)}>Report</button>
           </div>
           <ReportSheet open={reporting} onOpenChange={setReporting} userId={id} workoutId={workoutId} title="Report this workout" />

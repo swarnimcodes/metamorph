@@ -1,4 +1,5 @@
 import { Toggle } from "@base-ui/react/toggle";
+import { Collapsible } from "@base-ui/react/collapsible";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { useState } from "react";
 import { Avatar } from "../components/Avatar";
@@ -123,13 +124,15 @@ export function You() {
       <section className="card stack" aria-label="Account">
         <h2>Account</h2>
         <button className="btn" onClick={logout}>Log out</button>
-        <details className="danger-details">
-          <summary>Delete account…</summary>
-          <div className="stack">
-            <p className="dim small">Permanently removes your account and all of your data. This can't be undone.</p>
-            <button className="btn danger-text" onClick={() => setDeleting(true)}>Delete my account…</button>
-          </div>
-        </details>
+        <Collapsible.Root className="collapsible danger-details">
+          <Collapsible.Trigger className="collapsible-trigger">Delete account…</Collapsible.Trigger>
+          <Collapsible.Panel className="collapsible-panel">
+            <div className="stack">
+              <p className="dim small">Permanently removes your account and all of your data. This can't be undone.</p>
+              <button className="btn danger-text" onClick={() => setDeleting(true)}>Delete my account…</button>
+            </div>
+          </Collapsible.Panel>
+        </Collapsible.Root>
       </section>
       <DeleteAccountSheet open={deleting} onOpenChange={setDeleting} />
 

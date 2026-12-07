@@ -1,3 +1,5 @@
+import { Toggle } from "@base-ui/react/toggle";
+import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { useState } from "react";
 import { api } from "../api/client";
 import type { AdminUser } from "../api/types";
@@ -54,13 +56,13 @@ export function AdminPeople() {
         <p className="dim">Moderators can edit verified gyms, merge duplicates, revert edits and work the reports.</p>
       </header>
 
-      <div className="social-tabs two" role="group" aria-label="Show">
+      <ToggleGroup className="social-tabs two" value={[filter]} onValueChange={(v) => v[0] && setFilter(v[0] as typeof filter)} aria-label="Show">
         {(["all", "staff"] as const).map((f) => (
-          <button key={f} className="btn" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+          <Toggle key={f} value={f} className="btn">
             {f === "all" ? "Everyone" : "Moderators & admins"}
-          </button>
+          </Toggle>
         ))}
-      </div>
+      </ToggleGroup>
       <label className="field">
         <span className="sr-only">Search people</span>
         <input type="search" placeholder="Search by name or username" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
