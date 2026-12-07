@@ -1,6 +1,7 @@
 import { Combobox } from "@base-ui/react/combobox";
 import { useEffect, useId, useRef, useState } from "react";
 import { filterOptions, fold, type Option } from "../lib/typeahead";
+import { cx, field } from "../lib/ui";
 
 interface Props {
   label: string;
@@ -49,7 +50,7 @@ export function Typeahead({ label, options, mode, value, onChange, placeholder, 
   }
 
   return (
-    <div className="field typeahead">
+    <div className={cx(field, "relative")}>
       <label htmlFor={id}>{label}</label>
       <Combobox.Root<Option>
         items={matches}
@@ -96,9 +97,9 @@ export function Typeahead({ label, options, mode, value, onChange, placeholder, 
           }}
         />
         {listOpen && matches.length > 0 && (
-          <Combobox.List aria-label={label} className="suggest">
+          <Combobox.List aria-label={label} className="absolute top-full right-0 left-0 z-[5] max-h-60 list-none overflow-y-auto rounded-card border border-border bg-surface-2 p-1">
             {(o: Option) => (
-              <Combobox.Item key={o.value} value={o} className="suggest-item">
+              <Combobox.Item key={o.value} value={o} className="cursor-pointer list-none rounded-lg p-3 text-fg hover:bg-[color-mix(in_srgb,var(--color-accent)_18%,transparent)] data-[highlighted]:bg-[color-mix(in_srgb,var(--color-accent)_18%,transparent)]">
                 {o.label}
               </Combobox.Item>
             )}

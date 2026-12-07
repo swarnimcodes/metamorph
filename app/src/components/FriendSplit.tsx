@@ -10,6 +10,7 @@ import { useMediaQuery } from "../lib/useMediaQuery";
 import { navigate, paths } from "../router";
 import { errMsg } from "../stores/auth";
 import { SplitDays } from "./SplitDays";
+import { btn } from "../lib/ui";
 
 /** The split a friend is following, read-only, with a way to keep a copy of your own. Nothing shows when they follow none. */
 export function FriendSplit({ person }: { person: PersonProfile }) {
@@ -34,11 +35,11 @@ export function FriendSplit({ person }: { person: PersonProfile }) {
   }
 
   return (
-    <section className="stack" aria-labelledby="friend-split-h">
-      <header className="friend-split-head">
+    <section className="flex flex-col gap-4 text-left" aria-labelledby="friend-split-h">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="friend-split-h">{mine ? "Your split" : "Their split"} · {program.name}</h2>
         {!mine && (
-          <button className="btn" onClick={() => void copy()} disabled={busy}>
+          <button className={btn()} onClick={() => void copy()} disabled={busy}>
             {busy ? "Copying…" : "Save a copy"}
           </button>
         )}

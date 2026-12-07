@@ -105,9 +105,9 @@ export function LineChart({ points, zeroBased, formatTick, formatValue, tickUnit
   const bp = points[best];
 
   return (
-    <div className="linechart" ref={wrap}>
+    <div className="flex animate-[fade-in_220ms_ease-out] flex-col gap-2" ref={wrap}>
       <div
-        className="linechart-focus"
+        className="touch-pan-y rounded-field"
         tabIndex={0}
         role="group"
         aria-label={`${label}: ${n} ${noun}s.${showBest ? ` Best ${bp ? text(bp) + " on " + formatDay(bp.date) : "none"}.` : ""} Use left and right arrow keys to read each ${noun}.`}
@@ -117,14 +117,14 @@ export function LineChart({ points, zeroBased, formatTick, formatValue, tickUnit
         <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} onPointerDown={onPointer} onPointerMove={(e) => e.pointerType === "mouse" && onPointer(e)} aria-hidden="true">
           {y.ticks.map((t) => (
             <g key={t}>
-              <line className="chart-grid" x1={left} x2={width - M.right} y1={sy(t)} y2={sy(t)} />
-              <text className="chart-tick" x={left - 8} y={sy(t)} textAnchor="end" dominantBaseline="central">{formatTick(t)}</text>
+              <line className="stroke-border stroke-1 opacity-70" x1={left} x2={width - M.right} y1={sy(t)} y2={sy(t)} />
+              <text className="fill-dim text-[11px] tabular-nums" x={left - 8} y={sy(t)} textAnchor="end" dominantBaseline="central">{formatTick(t)}</text>
             </g>
           ))}
           {xTicks.map((t, i) => (
             <text
               key={t}
-              className="chart-tick"
+              className="fill-dim text-[11px] tabular-nums"
               x={Math.min(Math.max(sx(t), left + 14), width - 20)}
               y={HEIGHT - 8}
               textAnchor={i === 0 && n > 1 ? "start" : i === xTicks.length - 1 && n > 1 ? "end" : "middle"}
@@ -133,27 +133,27 @@ export function LineChart({ points, zeroBased, formatTick, formatValue, tickUnit
               {tickText(t)}
             </text>
           ))}
-          {n > 1 && <path className="chart-line" d={path} fill="none" />}
-          {sel !== null && <line className="chart-guide" x1={xs[sel]} x2={xs[sel]} y1={M.top - 6} y2={innerBottom} />}
+          {n > 1 && <path className="stroke-accent stroke-2 [stroke-linecap:round] [stroke-linejoin:round]" d={path} fill="none" />}
+          {sel !== null && <line className="stroke-dim stroke-1" x1={xs[sel]} x2={xs[sel]} y1={M.top - 6} y2={innerBottom} />}
           {points.map((p, i) =>
-            showDots || i === best || i === last ? <circle key={i} className="chart-dot" cx={xs[i]} cy={sy(p.value)} r={3.5} /> : null,
+            showDots || i === best || i === last ? <circle key={i} className="fill-accent stroke-surface stroke-2" cx={xs[i]} cy={sy(p.value)} r={3.5} /> : null,
           )}
-          {showBest && bp && <circle className="chart-best" cx={xs[best]} cy={sy(bp.value)} r={7} fill="none" />}
+          {showBest && bp && <circle className="stroke-fg [stroke-width:1.5]" cx={xs[best]} cy={sy(bp.value)} r={7} fill="none" />}
           {showBest && bp && (
-            <text className="chart-label" {...(() => { const l = labelProps(best, bestAbove); return { x: l.x, y: l.y, textAnchor: l.anchor }; })()}>
+            <text className="fill-fg text-[12px] font-semibold" {...(() => { const l = labelProps(best, bestAbove); return { x: l.x, y: l.y, textAnchor: l.anchor }; })()}>
               {`Best ${text(bp)}`}
             </text>
           )}
           {n > 0 && (!showBest || last !== best) && (
-            <text className="chart-label dim" {...(() => { const l = labelProps(last, lastClash ? !lastAbove : lastAbove); return { x: l.x, y: l.y, textAnchor: l.anchor }; })()}>
+            <text className="fill-dim text-[12px] font-medium" {...(() => { const l = labelProps(last, lastClash ? !lastAbove : lastAbove); return { x: l.x, y: l.y, textAnchor: l.anchor }; })()}>
               {text(points[last])}
             </text>
           )}
-          {sel !== null && <circle className="chart-sel" cx={xs[sel]} cy={sy(points[sel].value)} r={5} />}
+          {sel !== null && <circle className="fill-accent stroke-fg stroke-2" cx={xs[sel]} cy={sy(points[sel].value)} r={5} />}
         </svg>
       </div>
-      <p className="small chart-readout" aria-live="polite">
-        {shown ? `${formatDay(shown.date)}: ${shown.readout ?? text(shown)}` : <span className="dim">Tap or move along the line to read a {noun}.</span>}
+      <p className="min-h-[1.4em] text-[0.875rem]" aria-live="polite">
+        {shown ? `${formatDay(shown.date)}: ${shown.readout ?? text(shown)}` : <span className="text-dim">Tap or move along the line to read a {noun}.</span>}
       </p>
     </div>
   );

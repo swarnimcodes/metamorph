@@ -4,6 +4,7 @@ import type { Gym } from "../api/types";
 import { gymEdited } from "../lib/invalidate";
 import { errMsg } from "../stores/auth";
 import { formDiff, GymForm, gymToForm } from "./GymForm";
+import { btn } from "../lib/ui";
 
 /** Edit a saved gym. Saves only what changed; the server keeps a record of it. */
 export function EditGym({ gym, onSaved }: { gym: Gym; onSaved: () => void }) {
@@ -30,11 +31,11 @@ export function EditGym({ gym, onSaved }: { gym: Gym; onSaved: () => void }) {
   }
 
   return (
-    <form className="stack" onSubmit={save}>
+    <form className="flex flex-col gap-4 text-left" onSubmit={save}>
       <GymForm value={form} onChange={setForm} />
-      <p className="dim small">Gyms are shared with everyone. Changes are recorded on the gym's page.</p>
-      {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn primary big" disabled={busy || !changed || !form.name.trim()}>
+      <p className="text-dim text-[0.875rem]">Gyms are shared with everyone. Changes are recorded on the gym's page.</p>
+      {error && <p className="text-danger" role="alert">{error}</p>}
+      <button className={btn("primary", "big")} disabled={busy || !changed || !form.name.trim()}>
         {busy ? "Saving…" : "Save changes"}
       </button>
     </form>

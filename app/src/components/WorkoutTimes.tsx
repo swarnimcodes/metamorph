@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { isoToZoned, zonedToIso } from "../lib/zonedTime";
+import { btn, field } from "../lib/ui";
 
 /** "Asia/Calcutta" and "Asia/Kolkata" are the same place: compare zones by their canonical name. */
 const canonical = (zone: string): string => {
@@ -38,29 +39,29 @@ export function WorkoutTimes({ timeZone, deviceZone, initial, submitLabel, busy,
 
   return (
     <form
-      className="stack"
+      className="flex flex-col gap-4 text-left"
       onSubmit={(e) => {
         e.preventDefault();
         if (!problem) onSubmit(startedAt!, endedAt!);
       }}
     >
-      <label className="field">
+      <label className={field}>
         <span>Date</span>
         <input type="date" value={date} max={today} required onChange={(e) => setDate(e.target.value)} />
       </label>
-      <div className="times-row">
-        <label className="field">
+      <div className="grid grid-cols-2 gap-3">
+        <label className={field}>
           <span>Started</span>
           <input type="time" value={start} required onChange={(e) => setStart(e.target.value)} />
         </label>
-        <label className="field">
+        <label className={field}>
           <span>Finished</span>
           <input type="time" value={end} required onChange={(e) => setEnd(e.target.value)} />
         </label>
       </div>
-      {canonical(timeZone) !== canonical(deviceZone) && <p className="dim small">Times are in {timeZone}, where this workout was done.</p>}
-      {problem && <p className="error small" role="alert">{problem}</p>}
-      <button className="btn primary" disabled={busy || problem !== null}>{submitLabel}</button>
+      {canonical(timeZone) !== canonical(deviceZone) && <p className="text-[0.875rem] text-dim">Times are in {timeZone}, where this workout was done.</p>}
+      {problem && <p className="text-[0.875rem] text-danger" role="alert">{problem}</p>}
+      <button className={btn("primary")} disabled={busy || problem !== null}>{submitLabel}</button>
     </form>
   );
 }

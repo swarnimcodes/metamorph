@@ -8,6 +8,19 @@ import { useWorkout } from "../stores/workout";
 import { DurationField } from "./DurationField";
 import { NumField } from "./NumField";
 import { Sheet } from "./Sheet";
+import { cx, iconBtn } from "../lib/ui";
+
+const EASED = "[transition:background-color_140ms,border-color_140ms,color_140ms,transform_90ms_var(--ease-app)]";
+
+/** Warm-up, drop and failure sets tint their badge. */
+const BADGE_TONE: Partial<Record<SetType, string>> = {
+  warmup: "border-[#6b5524] text-[#f5c26b]",
+  drop: "border-[#4f3b6b] text-[#c7a3f0]",
+  failure: "border-[#6b3328] text-danger",
+};
+
+/** A choice in the set-type and RIR sheets. */
+const typeOpt = "type-opt min-h-14 cursor-pointer rounded-field border border-border bg-surface-2 font-semibold active:scale-[0.98] data-[pressed]:border-accent data-[pressed]:bg-accent data-[pressed]:text-on-accent " + EASED;
 
 const TYPES: { value: SetType; label: string; badge: string }[] = [
   { value: "working", label: "Working", badge: "" },
@@ -99,34 +112,34 @@ export const SetRow = memo(function SetRow({ weId, set, index, kind, unit }: Pro
   }[kind];
 
   return (
-    <li className="set-row" data-type={set.set_type}>
+    <li className="flex animate-[rise-in_220ms_var(--ease-app)] items-center gap-2 max-[361px]:gap-1" data-type={set.set_type}>
       <button
-        className="set-badge"
+        className={cx("set-badge relative size-11 flex-none cursor-pointer rounded-field border border-border bg-surface-2 font-bold tabular-nums active:scale-[0.98] max-[361px]:size-10", EASED, BADGE_TONE[set.set_type])}
         onClick={() => setTypeOpen(true)}
         aria-label={`Set ${n}, ${type.label.toLowerCase()}. Change set type`}
       >
         {type.badge || n}
-        {type.badge && <small>{n}</small>}
+        {type.badge && <small className="absolute right-1 bottom-px text-[0.625rem] font-medium text-dim">{n}</small>}
       </button>
-      <div className="set-fields">{fields}</div>
+      <div className="flex min-w-0 flex-1 gap-2 max-[361px]:gap-1">{fields}</div>
       {tracksRir && (
         <button
-          className="rir-btn"
+          className={cx("rir-btn flex h-11 w-11 flex-none cursor-pointer flex-col items-center justify-center rounded-field border border-border bg-transparent leading-[1.1] text-dim tabular-nums active:scale-[0.98] data-[set=true]:bg-surface-2 data-[set=true]:font-[650] data-[set=true]:text-fg max-[361px]:w-10", EASED)}
           data-set={set.rir !== null}
           onClick={() => setRirOpen(true)}
           aria-label={set.rir === null ? `Set ${n} reps in reserve, not set` : `Set ${n} reps in reserve, ${rirText(set.rir)}`}
         >
-          <small aria-hidden>RIR</small>
+          <small aria-hidden className="text-[0.625rem] tracking-[0.04em]">RIR</small>
           <span aria-hidden>{set.rir === null ? "–" : rirText(set.rir)}</span>
         </button>
       )}
-      <button className="icon-btn" aria-label={`Delete set ${n}`} onClick={() => void deleteSet(weId, set.id)}>
+      <button className={cx(iconBtn, "max-[361px]:size-9")} aria-label={`Delete set ${n}`} onClick={() => void deleteSet(weId, set.id)}>
         <span aria-hidden>✕</span>
       </button>
 
       <Sheet open={typeOpen} onOpenChange={setTypeOpen} title={`Set ${n} type`}>
         <ToggleGroup
-          className="type-group"
+          className="grid grid-cols-2 gap-3"
           value={[set.set_type]}
           onValueChange={(v) => {
             const next = v[0];
@@ -136,7 +149,7 @@ export const SetRow = memo(function SetRow({ weId, set, index, kind, unit }: Pro
           aria-label="Set type"
         >
           {TYPES.map((t) => (
-            <Toggle key={t.value} value={t.value} className="type-opt">
+            <Toggle key={t.value} value={t.value} className={typeOpt}>
               {t.label}
             </Toggle>
           ))}
@@ -144,9 +157,9 @@ export const SetRow = memo(function SetRow({ weId, set, index, kind, unit }: Pro
       </Sheet>
 
       <Sheet open={rirOpen} onOpenChange={setRirOpen} title={`Set ${n} reps in reserve`}>
-        <p className="dim small rir-hint">How many more reps could you have done? 0 means to failure. Tap the chosen one again to clear it.</p>
+        <p className="mb-3 text-[0.875rem] text-dim">How many more reps could you have done? 0 means to failure. Tap the chosen one again to clear it.</p>
         <ToggleGroup
-          className="rir-group"
+          className="grid grid-cols-3 gap-3"
           value={set.rir === null ? [] : [String(set.rir)]}
           onValueChange={(v) => {
             save({ rir: v[0] === undefined ? null : Number(v[0]) });
@@ -155,7 +168,7 @@ export const SetRow = memo(function SetRow({ weId, set, index, kind, unit }: Pro
           aria-label="Reps in reserve"
         >
           {RIR_OPTIONS.map((r) => (
-            <Toggle key={r} value={String(r)} className="type-opt" aria-label={r === 5 ? "5 or more" : String(r)}>
+            <Toggle key={r} value={String(r)} className={typeOpt} aria-label={r === 5 ? "5 or more" : String(r)}>
               {rirText(r)}
             </Toggle>
           ))}

@@ -7,6 +7,7 @@ import { parseSplitFile } from "../lib/splitFile";
 import { navigate, paths } from "../router";
 import { errMsg } from "../stores/auth";
 import { Sheet } from "./Sheet";
+import { btn, field } from "../lib/ui";
 
 /** Make a split from a split file: choose the file or paste its text. Anything left out is listed before opening it. */
 export function ImportSplitSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -64,15 +65,15 @@ export function ImportSplitSheet({ open, onOpenChange }: { open: boolean; onOpen
   return (
     <Sheet open={open} onOpenChange={close} title={result ? "Imported" : "Import a split"}>
       {result ? (
-        <div className="stack">
+        <div className="flex flex-col gap-4 text-left">
           <p>
             <b>{result.program.name}</b> is in your splits. A few things could not come across:
           </p>
-          <ul className="import-skipped">
-            {result.skipped.map((s) => <li key={s} className="dim">{s}</li>)}
+          <ul className="flex list-disc flex-col gap-2 pl-4 text-[0.9375rem]">
+            {result.skipped.map((s) => <li key={s} className="text-dim">{s}</li>)}
           </ul>
           <button
-            className="btn primary big"
+            className={btn("primary", "big")}
             onClick={() => {
               const id = result.program.id;
               close(false);
@@ -83,15 +84,15 @@ export function ImportSplitSheet({ open, onOpenChange }: { open: boolean; onOpen
           </button>
         </div>
       ) : (
-        <div className="stack">
-          <label className="field">
+        <div className="flex flex-col gap-4 text-left">
+          <label className={field}>
             Choose a split file
-            <input type="file" accept=".json,application/json" onChange={(e) => void chooseFile(e)} />
+            <input type="file" className="file:[all:revert]" accept=".json,application/json" onChange={(e) => void chooseFile(e)} />
           </label>
-          <label className="field">
+          <label className={field}>
             Or paste its text
             <textarea
-              className="import-text"
+              className="w-full resize-y rounded-field border border-border bg-surface p-3 [font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace] text-[0.8125rem] leading-[1.4] text-fg focus:border-accent focus:outline-none"
               rows={6}
               value={text}
               onChange={(e) => {
@@ -102,8 +103,8 @@ export function ImportSplitSheet({ open, onOpenChange }: { open: boolean; onOpen
               spellCheck={false}
             />
           </label>
-          {error && <p className="error" role="alert">{error}</p>}
-          <button className="btn primary big" onClick={() => void submit()} disabled={busy || text.trim() === ""}>
+          {error && <p className="text-danger" role="alert">{error}</p>}
+          <button className={btn("primary", "big")} onClick={() => void submit()} disabled={busy || text.trim() === ""}>
             {busy ? "Importing…" : "Import"}
           </button>
         </div>

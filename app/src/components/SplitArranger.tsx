@@ -26,7 +26,12 @@ import { CSS } from "@dnd-kit/utilities";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Program, ProgramDay, ProgramExercise, ProgramLayout } from "../api/types";
 import { haptic } from "../lib/haptics";
+import { btn, cx } from "../lib/ui";
 import { applyLayout, dayOf, layoutOf, moveDay, moveExercise, sameLayout, targetText } from "../lib/split";
+
+const TAB = "split-tab min-h-10 flex-none cursor-pointer rounded-full border border-border bg-surface px-4 text-[0.9375rem] text-dim";
+const GRIP =
+  "split-grip min-h-11 min-w-11 flex-none cursor-grab touch-none select-none border-0 bg-transparent p-0 font-bold tracking-[-2px] text-dim active:cursor-grabbing focus-visible:rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus";
 
 const DAY = "day:";
 const ZONE = "zone:";
@@ -85,6 +90,9 @@ const SLIDE = { duration: 170, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" };
 export function SplitArranger({ program, mode, dayId, onSelectDay, renderExerciseMenu, onDayMenu, onAddExercise, onAddDay, onArrange }: Props) {
   const [draft, setDraft] = useState<ProgramLayout | null>(null);
   const [active, setActive] = useState<Active | null>(null);
+  // Read inside the scroll handler, which must not change the day in front while a card is in the hand.
+  const activeRef = useRef<Active | null>(null);
+  activeRef.current = active;
   // What the drag was last over, so a tick is felt once per new place and not on every move.
   const lastOver = useRef<string | null>(null);
 
@@ -110,7 +118,7 @@ export function SplitArranger({ program, mode, dayId, onSelectDay, renderExercis
     cancelAnimationFrame(raf.current);
     raf.current = requestAnimationFrame(() => {
       const el = carouselRef.current;
-      if (!el) return;
+      if (!el || activeRef.current) return;
       const mid = el.scrollLeft + el.clientWidth / 2;
       let best: string | null = null;
       let bestDistance = Infinity;
@@ -136,6 +144,8 @@ export function SplitArranger({ program, mode, dayId, onSelectDay, renderExercis
     const el = carouselRef.current;
     if (mode !== "carousel" || !el) return;
     const keepInFront = () => {
+      // A card in the hand moves between days and changes the size of this row; the scroll belongs to the drag then.
+      if (activeRef.current) return;
       const col = el.querySelector<HTMLElement>(`[data-day="${dayRef.current}"]`);
       if (col) el.scrollTo({ left: col.offsetLeft - (el.clientWidth - col.offsetWidth) / 2, behavior: "auto" });
     };
@@ -219,10 +229,33 @@ export function SplitArranger({ program, mode, dayId, onSelectDay, renderExercis
     }
     const changed = !sameLayout(final, original);
     haptic("drop");
-    // The save shows its result in the cache before this returns, so clearing the draft does not flicker.
     if (changed) onArrange(final);
-    reset();
+    // The day it landed in comes to the front, so the carousel does not snap back to where the drag began.
+    if (mode === "carousel" && active?.type === "exercise") {
+      const landed = dayOf(final, active.id);
+      if (landed && landed !== dayId) onSelectDay(landed);
+    }
+    if (changed) {
+      // Keep showing the new arrangement until the saved one arrives (the effect below lets go of it). Clearing it now
+      // shows the old order for a moment, and the card's drop animation would aim at the old place.
+      setActive(null);
+      setDraft(final);
+      lastOver.current = null;
+      document.body.classList.remove("dragging");
+    } else reset();
   }
+
+  // The draft is let go once the saved arrangement matches it. If the save fails it never will, so a timer lets go too
+  // and the list falls back to what the server has.
+  useEffect(() => {
+    if (!draft || active) return;
+    if (sameLayout(layoutOf(program), draft)) {
+      setDraft(null);
+      return;
+    }
+    const t = window.setTimeout(() => setDraft(null), 2000);
+    return () => window.clearTimeout(t);
+  }, [draft, active, program]);
 
   const activeExercise = active?.type === "exercise" ? view.days.flatMap((d) => d.exercises).find((x) => x.id === active.id) : undefined;
   const activeDay = active?.type === "day" ? view.days.find((d) => d.id === active.id) : undefined;
@@ -230,29 +263,29 @@ export function SplitArranger({ program, mode, dayId, onSelectDay, renderExercis
   return (
     <DndContext sensors={sensors} collisionDetection={collision} autoScroll={{ acceleration: 4, threshold: { x: 0.14, y: 0.14 } }} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={reset}>
       {mode === "carousel" && (
-        <div className="split-tabs" role="tablist" aria-label="Days" ref={tabsRef}>
+        <div className="relative flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist" aria-label="Days" ref={tabsRef}>
           {view.days.map((d) => (
-            <button key={d.id} role="tab" aria-selected={d.id === dayId} className={d.id === dayId ? "split-tab on" : "split-tab"} onClick={() => onSelectDay(d.id)}>
+            <button key={d.id} role="tab" aria-selected={d.id === dayId} className={cx(TAB, d.id === dayId && "border-accent bg-accent font-[650] text-on-accent")} onClick={() => onSelectDay(d.id)}>
               {d.name}
             </button>
           ))}
-          <button className="split-tab" onClick={onAddDay} aria-label="Add a day">＋</button>
+          <button className={TAB} onClick={onAddDay} aria-label="Add a day">＋</button>
         </div>
       )}
       {program.days.length === 0 && (
-        <p className="dim empty">No days yet. Add one, then fill it with exercises.</p>
+        <p className="py-6 text-center text-dim">No days yet. Add one, then fill it with exercises.</p>
       )}
       {board ? (
         <SortableContext items={view.days.map((d) => DAY + d.id)} strategy={horizontalListSortingStrategy}>
-          <div className="split-board">
+          <div className="flex items-start gap-3 overflow-x-auto pb-3">
             {view.days.map((d) => (
               <DayColumn key={d.id} day={d} mode={mode} receiving={sourceDay !== null && sourceDay !== d.id} onDayMenu={onDayMenu} renderExerciseMenu={renderExerciseMenu} onAddExercise={onAddExercise} />
             ))}
-            <button className="split-add-day" onClick={onAddDay}>＋ Add day</button>
+            <button className="min-h-14 flex-[0_0_180px] cursor-pointer rounded-card border border-dashed border-border bg-transparent text-dim hover:border-dim hover:text-fg" onClick={onAddDay}>＋ Add day</button>
           </div>
         </SortableContext>
       ) : (
-        <div className="split-carousel" ref={carouselRef} onScroll={onCarouselScroll}>
+        <div className="relative -mx-4 flex items-start gap-(--gap) snap-x snap-mandatory overflow-x-auto overscroll-x-contain pt-2 pb-4 [--col-w:min(80%,460px)] [--gap:12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden before:flex-none before:basis-[calc((100%_-_var(--col-w))/2_-_var(--gap))] before:content-[''] after:flex-none after:basis-[calc((100%_-_var(--col-w))/2_-_var(--gap))] after:content-[''] [body.dragging_&]:snap-none" ref={carouselRef} onScroll={onCarouselScroll}>
           {view.days.map((d) => (
             <DayColumn key={d.id} day={d} mode={mode} focused={d.id === dayId} receiving={sourceDay !== null && sourceDay !== d.id} onDayMenu={onDayMenu} renderExerciseMenu={renderExerciseMenu} onAddExercise={onAddExercise} />
           ))}
@@ -261,8 +294,8 @@ export function SplitArranger({ program, mode, dayId, onSelectDay, renderExercis
       <DragOverlay dropAnimation={{ duration: 200, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }}>
         {activeExercise && <ExerciseCard exercise={activeExercise} lifted />}
         {activeDay && (
-          <div className="split-col lifted">
-            <div className="split-col-head"><b>{activeDay.name}</b><span className="dim small">{activeDay.exercises.length}</span></div>
+          <div className="flex min-w-0 w-[240px] flex-col gap-2 rounded-card border border-[color-mix(in_srgb,var(--color-accent)_55%,var(--color-border))] bg-surface p-3 shadow-[0_16px_32px_-12px_rgba(0,0,0,0.6)]">
+            <div className="flex items-center gap-1"><b className="text-[1.0625rem]">{activeDay.name}</b><span className="text-dim text-[0.875rem]">{activeDay.exercises.length}</span></div>
           </div>
         )}
       </DragOverlay>
@@ -293,14 +326,21 @@ function DayColumn({
       ref={sortable.setNodeRef}
       style={style}
       data-day={day.id}
-      className={`split-col${board ? "" : " in-carousel"}${focused ? " focus" : ""}${sortable.isDragging ? " ghost" : ""}${lit ? " over" : ""}`}
+      className={cx(
+        "flex min-w-0 flex-col gap-2 rounded-card border border-border bg-surface p-3",
+        board && "flex-[0_0_260px]",
+        lit && "border-[color-mix(in_srgb,var(--color-accent)_60%,var(--color-border))] bg-[color-mix(in_srgb,var(--color-accent)_5%,var(--color-surface))] [transition:background-color_120ms,border-color_120ms]",
+        sortable.isDragging && "border-dashed border-[color-mix(in_srgb,var(--color-accent)_38%,var(--color-border))] [&>*]:opacity-35",
+        !board && "flex-[0_0_var(--col-w)] snap-center snap-always scale-[0.94] opacity-65 [transition:scale_220ms_var(--ease-app),opacity_220ms_var(--ease-app),box-shadow_220ms_var(--ease-app),border-color_220ms_var(--ease-app)]",
+        !board && focused && "scale-100 border-[color-mix(in_srgb,var(--color-accent)_35%,var(--color-border))] opacity-100 shadow-[0_14px_30px_-14px_rgba(0,0,0,0.65)]",
+      )}
       aria-label={day.name}
     >
-      <header className="split-col-head">
+      <header className="flex items-center gap-1">
         {board && (
           <button
             ref={sortable.setActivatorNodeRef}
-            className="split-grip"
+            className={GRIP}
             aria-label={`Move ${day.name}`}
             {...sortable.attributes}
             {...sortable.listeners}
@@ -308,20 +348,20 @@ function DayColumn({
             ⋮⋮
           </button>
         )}
-        <button className="split-day-name" onClick={() => onDayMenu(day.id)} aria-label={`${day.name}: day options`}>
-          <b>{day.name}</b>
+        <button className="group min-w-0 flex-1 cursor-pointer border-0 bg-transparent py-2 text-left text-inherit" onClick={() => onDayMenu(day.id)} aria-label={`${day.name}: day options`}>
+          <b className="text-[1.0625rem] group-hover:text-accent">{day.name}</b>
         </button>
-        <span className="dim small">{day.exercises.length}</span>
+        <span className="text-dim text-[0.875rem]">{day.exercises.length}</span>
       </header>
-      <div ref={zone.setNodeRef} className="split-zone">
+      <div ref={zone.setNodeRef} className="flex min-h-14 flex-col gap-2">
         <SortableContext items={day.exercises.map((e) => e.id)} strategy={verticalListSortingStrategy}>
           {day.exercises.map((e) => (
             <SortableExercise key={e.id} exercise={e} dayId={day.id} menu={renderExerciseMenu(e)} />
           ))}
         </SortableContext>
-        {day.exercises.length === 0 && <p className="dim small split-empty">Nothing here yet. Drag an exercise in or add one.</p>}
+        {day.exercises.length === 0 && <p className="px-2 py-4 text-center text-dim text-[0.875rem]">Nothing here yet. Drag an exercise in or add one.</p>}
       </div>
-      <button className="btn split-add" onClick={() => onAddExercise(day.id)}>＋ Add exercise</button>
+      <button className={cx(btn(), "border-dashed text-dim")} onClick={() => onAddExercise(day.id)}>＋ Add exercise</button>
     </section>
   );
 }
@@ -330,7 +370,7 @@ function SortableExercise({ exercise, dayId, menu }: { exercise: ProgramExercise
   const s = useSortable({ id: exercise.id, data: { type: "exercise", dayId }, transition: SLIDE });
   const style: CSSProperties = { transform: CSS.Translate.toString(s.transform), transition: s.transition };
   return (
-    <div ref={s.setNodeRef} style={style} className={s.isDragging ? "split-ex-wrap ghost" : "split-ex-wrap"}>
+    <div ref={s.setNodeRef} style={style} className={s.isDragging ? "[&>div]:border-dashed [&>div]:border-[color-mix(in_srgb,var(--color-accent)_38%,var(--color-border))] [&>div]:bg-[color-mix(in_srgb,var(--color-accent)_5%,var(--color-surface-2))] [&>div>*]:opacity-30" : undefined}>
       <ExerciseCard exercise={exercise} menu={menu} grip={{ ref: s.setActivatorNodeRef, props: { ...s.attributes, ...s.listeners } }} />
     </div>
   );
@@ -346,18 +386,18 @@ function ExerciseCard({
 }) {
   const target = targetText(exercise);
   return (
-    <div className={lifted ? "split-ex lifted" : "split-ex"}>
-      <button ref={grip?.ref} className="split-grip" aria-label={`Move ${exercise.exercise_name}`} tabIndex={grip ? 0 : -1} {...grip?.props}>
+    <div className={cx("flex items-center gap-1 rounded-field border border-border bg-surface-2 py-1 pr-1 pl-0", lifted && "scale-[1.03] border-[color-mix(in_srgb,var(--color-accent)_55%,var(--color-border))] shadow-[0_16px_34px_-8px_rgba(0,0,0,0.7)]")}>
+      <button ref={grip?.ref} className={GRIP} aria-label={`Move ${exercise.exercise_name}`} tabIndex={grip ? 0 : -1} {...grip?.props}>
         ⋮⋮
       </button>
-      <div className="split-ex-body">
-        <span className="split-ex-name">{exercise.exercise_name}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1 py-2">
+        <span className="font-semibold [overflow-wrap:anywhere]">{exercise.exercise_name}</span>
         {exercise.tags.length > 0 && (
-          <span className="chips split-chips">
-            {exercise.tags.map((t) => <span key={t.id} className="chip">{t.name}</span>)}
+          <span className="flex flex-wrap gap-1">
+            {exercise.tags.map((t) => <span key={t.id} className="inline-flex min-h-[22px] items-center rounded-full border border-border bg-surface-2 px-2 py-0 text-[0.75rem] text-dim">{t.name}</span>)}
           </span>
         )}
-        {target && <span className="dim small split-target">{target}</span>}
+        {target && <span className="text-dim text-[0.875rem] tabular-nums">{target}</span>}
       </div>
       {menu}
     </div>

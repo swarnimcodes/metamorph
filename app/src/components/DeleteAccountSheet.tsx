@@ -2,6 +2,7 @@ import { useState } from "react";
 import { matchesUsername } from "../lib/accountDeletion";
 import { errMsg, useAuth } from "../stores/auth";
 import { Sheet } from "./Sheet";
+import { btn, field } from "../lib/ui";
 
 /** Asks for the username to be typed, then deletes the account for good. */
 export function DeleteAccountSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -36,7 +37,7 @@ export function DeleteAccountSheet({ open, onOpenChange }: { open: boolean; onOp
   return (
     <Sheet open={open} onOpenChange={close} title="Delete account">
       <form
-        className="stack"
+        className="flex flex-col gap-4 text-left"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -46,10 +47,10 @@ export function DeleteAccountSheet({ open, onOpenChange }: { open: boolean; onOp
           This permanently deletes your account and everything in it: your workouts, sets, body weight entries and
           settings. It can't be undone.
         </p>
-        <p className="dim small">
+        <p className="text-[0.875rem] text-dim">
           Gyms and exercises you added to the shared directory stay, without your name on them.
         </p>
-        <label className="field">
+        <label className={field}>
           <span>
             Type your username <strong>{username}</strong> to confirm
           </span>
@@ -63,8 +64,8 @@ export function DeleteAccountSheet({ open, onOpenChange }: { open: boolean; onOp
             aria-label="Type your username to confirm"
           />
         </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn danger big" type="submit" disabled={!matchesUsername(typed, username) || busy}>
+        {error && <p className="text-danger" role="alert">{error}</p>}
+        <button className={btn("danger", "big")} type="submit" disabled={!matchesUsername(typed, username) || busy}>
           {busy ? "Deleting…" : "Delete my account"}
         </button>
       </form>

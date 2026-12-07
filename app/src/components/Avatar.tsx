@@ -12,8 +12,8 @@ export function initials(name: string): string {
 export function Avatar({ name, url, size = 40 }: { name: string; url?: string | null; size?: number }) {
   // A photo that fails to load (a deleted Google picture, no network) falls back to initials.
   return (
-    <BaseAvatar.Root className="avatar" style={{ width: size, height: size, fontSize: size * 0.4 }} aria-hidden="true">
-      {url && <BaseAvatar.Image src={url} alt="" referrerPolicy="no-referrer" />}
+    <BaseAvatar.Root className="inline-grid flex-none select-none place-items-center overflow-hidden rounded-full border border-border bg-surface-2 font-[650] tracking-[0.02em] text-dim" style={{ width: size, height: size, fontSize: size * 0.4 }} aria-hidden="true">
+      {url && <BaseAvatar.Image className="size-full object-cover" src={url} alt="" referrerPolicy="no-referrer" />}
       <BaseAvatar.Fallback>{initials(name)}</BaseAvatar.Fallback>
     </BaseAvatar.Root>
   );

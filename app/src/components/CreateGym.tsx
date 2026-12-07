@@ -5,6 +5,7 @@ import { gymLine } from "../lib/gyms";
 import { gymChanged } from "../lib/invalidate";
 import { emptyGymForm, GymForm } from "./GymForm";
 import { errMsg } from "../stores/auth";
+import { btn, rowCard } from "../lib/ui";
 
 export function CreateGym({ initialName, onCreated }: { initialName: string; onCreated: (g: Gym) => void }) {
   const [form, setForm] = useState(emptyGymForm(initialName));
@@ -45,29 +46,29 @@ export function CreateGym({ initialName, onCreated }: { initialName: string; onC
   };
   if (similar) {
     return (
-      <div className="stack">
-        <h3 className="group-title">{similar.length ? "Did you mean…?" : "Possible duplicate"}</h3>
-        <ul className="list">
+      <div className="flex flex-col gap-4 text-left">
+        <h3 className="text-[0.8125rem] font-[650] tracking-[0.06em] text-dim uppercase">{similar.length ? "Did you mean…?" : "Possible duplicate"}</h3>
+        <ul className="flex flex-col gap-2">
           {similar.map((g) => (
             <li key={g.id}>
-              <button className="card row-btn" onClick={() => onCreated(g)}>
-                <span className="card-title">{g.name}</span>
-                <span className="dim small">{[gymLine(g), g.address].filter(Boolean).join(" · ")}</span>
+              <button className={rowCard} onClick={() => onCreated(g)}>
+                <span className="font-[650]">{g.name}</span>
+                <span className="text-dim text-[0.875rem]">{[gymLine(g), g.address].filter(Boolean).join(" · ")}</span>
               </button>
             </li>
           ))}
         </ul>
-        <button className="btn" onClick={() => void create(true)} disabled={busy}>Create anyway</button>
-        <button className="btn quiet" onClick={() => setSimilar(null)}>Edit details</button>
+        <button className={btn()} onClick={() => void create(true)} disabled={busy}>Create anyway</button>
+        <button className={btn("quiet")} onClick={() => setSimilar(null)}>Edit details</button>
       </div>
     );
   }
 
   return (
-    <form className="stack" onSubmit={onSubmit}>
+    <form className="flex flex-col gap-4 text-left" onSubmit={onSubmit}>
       <GymForm value={form} onChange={setForm} />
-      {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn primary big" disabled={busy || !form.name.trim()}>
+      {error && <p className="text-danger" role="alert">{error}</p>}
+      <button className={btn("primary", "big")} disabled={busy || !form.name.trim()}>
         {busy ? "Creating…" : "Create gym"}
       </button>
     </form>

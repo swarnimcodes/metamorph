@@ -4,6 +4,18 @@ import { haptic } from "../lib/haptics";
 import { allowedChar } from "../lib/numeric";
 import { useMediaQuery } from "../lib/useMediaQuery";
 
+/** The box of a number field. `group/num` lets the input read data-steppers and data-suffix from it. */
+export const numRoot = "group/num relative block min-w-0 flex-[1_1_0]";
+
+/** The input itself, shared with DurationField. Flat inner edge where the steppers sit; digits pushed left of a suffix. */
+export const numInput =
+  "min-h-11 w-full rounded-field border border-border bg-bg px-2 text-center text-[1.125rem] tabular-nums text-fg transition-[border-color] duration-140 placeholder:text-[#6f757e] focus:border-accent group-data-[steppers]/num:rounded-none group-data-[suffix]/num:pr-[calc(8px+2.2em)] group-data-[suffix]/num:pl-3 group-data-[suffix]/num:text-right max-[361px]:px-1";
+
+const numScrub = "block min-w-0 flex-[1_1_0] touch-pan-y";
+
+const numStep =
+  "w-7 flex-none cursor-pointer border border-border bg-surface-2 p-0 text-[1.125rem] leading-none text-dim first:rounded-l-field first:border-r-0 last:rounded-r-field last:border-l-0 hover:not-data-disabled:bg-surface hover:not-data-disabled:text-fg data-[disabled]:opacity-40";
+
 interface Props {
   value: number | null;
   label: string;
@@ -51,6 +63,7 @@ export function NumField({ value, label, suffix, grow = 1, integer, max, step = 
 
   const input = (
     <NumberField.Input
+      className={numInput}
       aria-label={label}
       inputMode={integer ? "numeric" : "decimal"}
       enterKeyHint="done"
@@ -74,7 +87,7 @@ export function NumField({ value, label, suffix, grow = 1, integer, max, step = 
 
   return (
     <NumberField.Root
-      className="num"
+      className={numRoot}
       data-suffix={suffix ? "" : undefined}
       data-steppers={fine ? "" : undefined}
       style={{ flexGrow: grow }}
@@ -100,13 +113,13 @@ export function NumField({ value, label, suffix, grow = 1, integer, max, step = 
         send(v, true);
       }}
     >
-      <NumberField.Group className="num-group">
-        {fine && <NumberField.Decrement className="num-step" aria-label={`Less ${label}`}>−</NumberField.Decrement>}
+      <NumberField.Group className="flex w-full items-stretch">
+        {fine && <NumberField.Decrement className={numStep} aria-label={`Less ${label}`}>−</NumberField.Decrement>}
         {/* Dragging to change is for a mouse: on a touch screen the scrub area swallows the tap that opens the keyboard. */}
-        {fineMouse ? <NumberField.ScrubArea className="num-scrub" pixelSensitivity={12}>{input}</NumberField.ScrubArea> : <span className="num-scrub">{input}</span>}
-        {fine && <NumberField.Increment className="num-step" aria-label={`More ${label}`}>+</NumberField.Increment>}
+        {fineMouse ? <NumberField.ScrubArea className={numScrub} pixelSensitivity={12}>{input}</NumberField.ScrubArea> : <span className={numScrub}>{input}</span>}
+        {fine && <NumberField.Increment className={numStep} aria-label={`More ${label}`}>+</NumberField.Increment>}
       </NumberField.Group>
-      {suffix && <span className="num-suffix" aria-hidden>{suffix}</span>}
+      {suffix && <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.75rem] text-dim" aria-hidden>{suffix}</span>}
     </NumberField.Root>
   );
 }

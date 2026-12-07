@@ -5,6 +5,10 @@ import { useExerciseSearch, useStatsExercises, useTags } from "../lib/queries";
 import { groupTags, shownTagIds, toggleTag } from "../lib/variations";
 import { useWorkout } from "../stores/workout";
 import { Sheet } from "./Sheet";
+import { btn, cx, field, iconBtn, rowCard } from "../lib/ui";
+
+/** A variation you can switch on: a pill that turns blue when chosen. */
+const TOGGLE_CHIP = "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border bg-surface-2 px-4 text-[0.9375rem] text-fg active:scale-[0.98] data-[pressed]:border-accent data-[pressed]:bg-accent data-[pressed]:font-[650] data-[pressed]:text-on-accent [transition:background-color_140ms,border-color_140ms,color_140ms,transform_90ms_var(--ease-app)]";
 
 const KIND_LABEL = {
   weight_reps: "Weight × reps",
@@ -81,10 +85,10 @@ export function ExercisePicker({ open, onOpenChange, onPick }: Props) {
   const chips = (list: Tag[]) =>
     groupTags(list).map((g) => (
       <section key={g.category} aria-label={CATEGORY_LABEL[g.category]}>
-        <h3 className="group-title">{CATEGORY_LABEL[g.category]}</h3>
-        <div className="chips">
+        <h3 className="text-[0.8125rem] font-[650] tracking-[0.06em] text-dim uppercase">{CATEGORY_LABEL[g.category]}</h3>
+        <div className="mt-2 flex flex-wrap gap-2">
           {g.tags.map((t) => (
-            <Toggle key={t.id} className="chip toggle" pressed={selected.has(t.id)} onPressedChange={(on) => toggle(t.id, on)}>
+            <Toggle key={t.id} className={TOGGLE_CHIP} pressed={selected.has(t.id)} onPressedChange={(on) => toggle(t.id, on)}>
               {t.name}
             </Toggle>
           ))}
@@ -100,15 +104,15 @@ export function ExercisePicker({ open, onOpenChange, onPick }: Props) {
       title={chosen ? chosen.name : "Add exercise"}
       leading={
         chosen && (
-          <button className="icon-btn" aria-label="Back to search" onClick={() => setChosen(null)}>
+          <button className={iconBtn} aria-label="Back to search" onClick={() => setChosen(null)}>
             <span aria-hidden>‹</span>
           </button>
         )
       }
     >
       {!chosen ? (
-        <div className="stack">
-          <label className="field">
+        <div className="flex flex-col gap-4 text-left">
+          <label className={field}>
             <span className="sr-only">Search exercises</span>
             <input
               type="search"
@@ -119,39 +123,39 @@ export function ExercisePicker({ open, onOpenChange, onPick }: Props) {
               autoFocus
             />
           </label>
-          {error && <p className="error" role="alert">{error}</p>}
-          <ul className="list" aria-busy={searching}>
+          {error && <p className="text-danger" role="alert">{error}</p>}
+          <ul className="flex flex-col gap-2" aria-busy={searching}>
             {results.map((ex) => (
               <li key={ex.id}>
-                <button className="card row-btn" onClick={() => choose(ex)}>
-                  <span className="card-title">
+                <button className={cx(rowCard, "cursor-pointer")} onClick={() => choose(ex)}>
+                  <span className="font-[650]">
                     {ex.name}
                     {ex.suggested_tag_ids.map((id) => tagName.get(id)).filter(Boolean).map((n) => (
-                      <span key={n} className="suggested"> + {n}</span>
+                      <span key={n} className="font-normal text-accent"> + {n}</span>
                     ))}
                   </span>
-                  <span className="dim small">{KIND_LABEL[ex.kind]}</span>
+                  <span className="text-[0.875rem] text-dim">{KIND_LABEL[ex.kind]}</span>
                 </button>
               </li>
             ))}
           </ul>
-          {!searching && !error && results.length === 0 && <p className="dim empty">No exercises found.</p>}
+          {!searching && !error && results.length === 0 && <p className="py-6 text-center text-dim">No exercises found.</p>}
         </div>
       ) : (
-        <div className="stack">
-          <p className="dim">Pick the variation, if any. You can leave this empty.</p>
-          {tagsFailed && <p className="error">Couldn't load variations. You can still add the exercise.</p>}
-          {!tags && !tagsFailed && <p className="dim">Loading…</p>}
+        <div className="flex flex-col gap-4 text-left">
+          <p className="text-dim">Pick the variation, if any. You can leave this empty.</p>
+          {tagsFailed && <p className="text-danger">Couldn't load variations. You can still add the exercise.</p>}
+          {!tags && !tagsFailed && <p className="text-dim">Loading…</p>}
           {chips(upFront)}
           {tags && others.length > 0 && (
             <>
-              <button className="btn" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+              <button className={btn()} aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
                 {showAll ? "Fewer variations" : upFront.length ? "More variations" : "Variations"}
               </button>
               {showAll && chips(others)}
             </>
           )}
-          <button className="btn primary big sticky-action" onClick={add} disabled={adding}>
+          <button className={cx(btn("primary", "big"), "sticky bottom-0")} onClick={add} disabled={adding}>
             {adding ? "Adding…" : selected.size ? `Add with ${selected.size} variation${selected.size > 1 ? "s" : ""}` : "Add exercise"}
           </button>
         </div>

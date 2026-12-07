@@ -11,6 +11,7 @@ import { usePrograms, useSplitTemplates } from "../lib/queries";
 import { toastError } from "../lib/toast";
 import { navigate, paths } from "../router";
 import { errMsg } from "../stores/auth";
+import { btn, cx, field, rowCard, screen } from "../lib/ui";
 
 /** Your splits: the plans (push, pull, legs...) a workout can be started from. */
 export function Splits() {
@@ -57,45 +58,45 @@ export function Splits() {
   }
 
   return (
-    <main className="screen wide">
-      <button className="btn quiet back" onClick={() => navigate(paths.home)}>‹ Train</button>
-      <header className="page-head">
+    <main className={screen("wide")}>
+      <button className={btn("quiet", "back")} onClick={() => navigate(paths.home)}>‹ Train</button>
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1>Splits</h1>
-          <p className="dim">Plan your days once, then start a workout from any of them.</p>
+          <p className="text-dim">Plan your days once, then start a workout from any of them.</p>
         </div>
-        <div className="split-head-actions">
-          <button className="btn" onClick={() => setImporting(true)}>Import</button>
-          <button className="btn primary" onClick={() => setCreating(templates && templates.length > 0 ? "choose" : "name")}>New split</button>
+        <div className="flex items-center gap-2">
+          <button className={btn()} onClick={() => setImporting(true)}>Import</button>
+          <button className={cx(btn("primary"), "px-6 py-0")} onClick={() => setCreating(templates && templates.length > 0 ? "choose" : "name")}>New split</button>
         </div>
       </header>
 
       {error && (
-        <p className="error" role="alert">
-          {error} <button className="link" onClick={retry}>Retry</button>
+        <p className="text-danger" role="alert">
+          {error} <button className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-accent underline" onClick={retry}>Retry</button>
         </p>
       )}
       {!programs && !error && <SkeletonRows count={3} label="Loading your splits" />}
       {programs && programs.length === 0 && (
-        <p className="dim empty">No splits yet. Make one like Push, Pull, Legs and lay out its days.</p>
+        <p className="py-6 text-center text-dim">No splits yet. Make one like Push, Pull, Legs and lay out its days.</p>
       )}
       {programs && programs.length > 0 && (
-        <ul className="list">
+        <ul className="flex flex-col gap-2">
           {programs.map((p) => (
-            <li key={p.id} className="split-item">
-              <button className="card row-btn" onClick={() => navigate(paths.split(p.id))}>
-                <span className="card-title">
+            <li key={p.id} className="flex items-center gap-2">
+              <button className={cx(rowCard, "min-w-0 flex-1 cursor-pointer")} onClick={() => navigate(paths.split(p.id))}>
+                <span className="font-[650]">
                   {p.name}
-                  {p.active && <span className="pill split-active-pill">Active</span>}
+                  {p.active && <span className="inline-flex items-center rounded-full bg-[color-mix(in_srgb,var(--color-accent)_16%,transparent)] px-2 py-0.5 text-[0.75rem] font-[650] text-accent ml-2 align-middle">Active</span>}
                 </span>
-                <span className="dim small">
+                <span className="text-dim text-[0.875rem]">
                   {plural(p.day_count, "day")} · {plural(p.exercise_count, "exercise")}
                 </span>
               </button>
-              <button className="btn quiet" onClick={() => void (p.active ? unfollow(p.id) : follow(p.id))}>
+              <button className={btn("quiet")} onClick={() => void (p.active ? unfollow(p.id) : follow(p.id))}>
                 {p.active ? "Stop following" : "Make active"}
               </button>
-              <button className="btn quiet danger-text" aria-label={`Delete ${p.name}`} onClick={() => setRemoving({ id: p.id, name: p.name })}>
+              <button className={btn("quiet", "danger-text")} aria-label={`Delete ${p.name}`} onClick={() => setRemoving({ id: p.id, name: p.name })}>
                 Delete
               </button>
             </li>
@@ -105,24 +106,24 @@ export function Splits() {
 
       <ImportSplitSheet open={importing} onOpenChange={setImporting} />
       <Sheet open={creating === "choose"} onOpenChange={(o) => !o && setCreating(null)} title="New split">
-        <div className="stack">
-          <button className="card row-btn template-choice rec" onClick={() => { setCreating(null); navigate(paths.splitTemplates); }}>
-            <span className="card-title">Start from a template</span>
-            <span className="dim small">Push Pull Legs, Upper / Lower and more. Change anything afterwards.</span>
+        <div className="flex flex-col gap-4 text-left">
+          <button className={cx(rowCard, "cursor-pointer gap-1 border-accent")} onClick={() => { setCreating(null); navigate(paths.splitTemplates); }}>
+            <span className="font-[650]">Start from a template</span>
+            <span className="text-dim text-[0.875rem]">Push Pull Legs, Upper / Lower and more. Change anything afterwards.</span>
           </button>
-          <button className="card row-btn template-choice" onClick={() => setCreating("name")}>
-            <span className="card-title">Build from scratch</span>
-            <span className="dim small">Name it, then add days and exercises yourself.</span>
+          <button className={cx(rowCard, "cursor-pointer gap-1")} onClick={() => setCreating("name")}>
+            <span className="font-[650]">Build from scratch</span>
+            <span className="text-dim text-[0.875rem]">Name it, then add days and exercises yourself.</span>
           </button>
         </div>
       </Sheet>
       <Sheet open={creating === "name"} onOpenChange={(o) => !o && setCreating(null)} title="New split">
-        <form className="stack" onSubmit={(e) => void create(e)}>
-          <label className="field">
+        <form className="flex flex-col gap-4 text-left" onSubmit={(e) => void create(e)}>
+          <label className={field}>
             Name
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Push Pull Legs" autoFocus autoComplete="off" />
           </label>
-          <button className="btn primary big" disabled={busy || !name.trim()}>{busy ? "Creating…" : "Create"}</button>
+          <button className={btn("primary", "big")} disabled={busy || !name.trim()}>{busy ? "Creating…" : "Create"}</button>
         </form>
       </Sheet>
       <Confirm

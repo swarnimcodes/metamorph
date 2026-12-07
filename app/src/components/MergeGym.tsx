@@ -6,6 +6,7 @@ import { gymEdited } from "../lib/invalidate";
 import { useGymSearch } from "../lib/useGymSearch";
 import { errMsg } from "../stores/auth";
 import { Confirm } from "./Sheet";
+import { field, rowCard } from "../lib/ui";
 
 /** Pick the gym that stays; the one being viewed is folded into it. */
 export function MergeGym({ gym, onMerged }: { gym: Gym; onMerged: (target: Gym) => void }) {
@@ -32,28 +33,28 @@ export function MergeGym({ gym, onMerged }: { gym: Gym; onMerged: (target: Gym) 
   }
 
   return (
-    <div className="stack">
-      <p className="dim">
+    <div className="flex flex-col gap-4 text-left">
+      <p className="text-dim">
         Pick the gym to keep. Workouts logged at “{gym.name}” move to it, and “{gym.name}” is hidden.
       </p>
-      <label className="field">
+      <label className={field}>
         <span className="sr-only">Search gyms</span>
         <input type="search" placeholder="Search gyms" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoFocus />
       </label>
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
       {candidates.length > 0 && (
-        <ul className="list" aria-busy={loading} aria-label="Gyms">
+        <ul className="flex flex-col gap-2" aria-busy={loading} aria-label="Gyms">
           {candidates.map((g) => (
             <li key={g.id}>
-              <button className="card row-btn" onClick={() => setTarget(g)}>
-                <span className="card-title">{g.name}</span>
-                <span className="dim small">{gymLine(g)}</span>
+              <button className={rowCard} onClick={() => setTarget(g)}>
+                <span className="font-[650]">{g.name}</span>
+                <span className="text-dim text-[0.875rem]">{gymLine(g)}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {!loading && candidates.length === 0 && <p className="dim empty">No other gyms found.</p>}
+      {!loading && candidates.length === 0 && <p className="text-center py-6 text-dim">No other gyms found.</p>}
       <Confirm
         open={target !== null}
         onOpenChange={(o) => !o && setTarget(null)}

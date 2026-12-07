@@ -7,6 +7,7 @@ import { useChainList, useChainRequests } from "../lib/queries";
 import { toastError, toastInfo } from "../lib/toast";
 import { navigate, paths } from "../router";
 import { errMsg, useAuth } from "../stores/auth";
+import { btn, card, cx, field, screen } from "../lib/ui";
 
 /** Moderators and admins: the list of gym chains. Everyone else picks from it when adding or editing a gym. */
 export function Chains() {
@@ -21,8 +22,8 @@ export function Chains() {
 
   if (me && !staff) {
     return (
-      <main className="screen medium">
-        <p className="dim empty">Only moderators can manage gym chains.</p>
+      <main className={screen("medium")}>
+        <p className="text-center py-6 text-dim">Only moderators can manage gym chains.</p>
       </main>
     );
   }
@@ -49,42 +50,42 @@ export function Chains() {
   }
 
   return (
-    <main className="screen medium">
-      <button className="btn quiet back" onClick={() => navigate(paths.you)}>‹ You</button>
-      <header className="stack-sm">
+    <main className={screen("medium")}>
+      <button className={btn("quiet", "back")} onClick={() => navigate(paths.you)}>‹ You</button>
+      <header className="flex flex-col gap-1">
         <h1>Gym chains</h1>
-        <p className="dim">The chains a gym can belong to. Everyone picks from this list; a chain set by a moderator on a gym is added here too.</p>
+        <p className="text-dim">The chains a gym can belong to. Everyone picks from this list; a chain set by a moderator on a gym is added here too.</p>
       </header>
 
-      <form className="chain-add" onSubmit={(e) => void add(e)}>
-        <label className="field">
+      <form className="flex items-end gap-2" onSubmit={(e) => void add(e)}>
+        <label className={cx(field, "min-w-0 flex-1")}>
           <span className="sr-only">New chain</span>
           <input value={name} maxLength={200} placeholder="New chain, e.g. Gold's Gym" onChange={(e) => setName(e.target.value)} autoComplete="off" />
         </label>
-        <button className="btn primary" disabled={busy || !name.trim()}>Add</button>
+        <button className={btn("primary")} disabled={busy || !name.trim()}>Add</button>
       </form>
 
       {requests.length > 0 && (
-        <section className="stack-sm" aria-label="Requests">
-          <h2 className="section-label">Asked for</h2>
-          <ul className="card people-list">
+        <section className="flex flex-col gap-1" aria-label="Requests">
+          <h2 className="mt-3 text-[0.75rem] font-semibold tracking-[0.06em] text-dim uppercase">Asked for</h2>
+          <ul className={cx(card, "list-none px-4 py-0 [&>li+li]:border-t [&>li+li]:border-border")}>
             {requests.map((r) => (
-              <li key={r.id} className="person-row">
-                <span className="person-main static">
-                  <span className="person-text">
-                    <span className="card-title">{r.name}</span>
-                    <span className="dim small">from {r.display_name || `@${r.username}`}</span>
+              <li key={r.id} className="flex list-none items-center justify-between gap-3 py-3 animate-[fade-in_200ms_ease-out]">
+                <span className="flex min-w-0 flex-1 cursor-default items-center gap-3 border-0 bg-transparent p-0 text-left">
+                  <span className="flex min-w-0 flex-col [&>*]:truncate">
+                    <span className="font-[650]">{r.name}</span>
+                    <span className="text-dim text-[0.875rem]">from {r.display_name || `@${r.username}`}</span>
                   </span>
                 </span>
                 <button
-                  className="btn small-btn"
+                  className={btn("small")}
                   disabled={busy}
                   onClick={() => void run(async () => `Added ${(await api.approveChainRequest(r.id)).name}`, "Couldn't add the chain")}
                 >
                   Add
                 </button>
                 <button
-                  className="btn quiet small-btn"
+                  className={btn("quiet", "small")}
                   disabled={busy}
                   onClick={() => void run(async () => { await api.declineChainRequest(r.id); return `Declined ${r.name}`; }, "Couldn't decline it")}
                 >
@@ -96,24 +97,24 @@ export function Chains() {
         </section>
       )}
 
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
       {chains.length > 0 && (
-        <ul className="card people-list" aria-busy={loading} aria-label="Chains">
+        <ul className={cx(card, "list-none px-4 py-0 [&>li+li]:border-t [&>li+li]:border-border")} aria-busy={loading} aria-label="Chains">
           {chains.map((c) => (
-            <li key={c.id} className="person-row">
-              <span className="person-main static">
-                <span className="person-text">
-                  <span className="card-title">{c.name}</span>
-                  <span className="dim small">{c.gyms === 1 ? "1 gym" : `${c.gyms} gyms`}</span>
+            <li key={c.id} className="flex list-none items-center justify-between gap-3 py-3 animate-[fade-in_200ms_ease-out]">
+              <span className="flex min-w-0 flex-1 cursor-default items-center gap-3 border-0 bg-transparent p-0 text-left">
+                <span className="flex min-w-0 flex-col [&>*]:truncate">
+                  <span className="font-[650]">{c.name}</span>
+                  <span className="text-dim text-[0.875rem]">{c.gyms === 1 ? "1 gym" : `${c.gyms} gyms`}</span>
                 </span>
               </span>
-              <button className="btn small-btn" disabled={busy} onClick={() => setRenaming(c)}>Rename</button>
-              {c.gyms === 0 && <button className="btn quiet small-btn" disabled={busy} onClick={() => setRemoving(c)}>Remove</button>}
+              <button className={btn("small")} disabled={busy} onClick={() => setRenaming(c)}>Rename</button>
+              {c.gyms === 0 && <button className={btn("quiet", "small")} disabled={busy} onClick={() => setRemoving(c)}>Remove</button>}
             </li>
           ))}
         </ul>
       )}
-      {!loading && !error && chains.length === 0 && <p className="dim empty">No chains yet.</p>}
+      {!loading && !error && chains.length === 0 && <p className="text-center py-6 text-dim">No chains yet.</p>}
 
       <Sheet open={renaming !== null} onOpenChange={(o) => !o && setRenaming(null)} title={`Rename ${renaming?.name ?? ""}`}>
         {renaming && (
@@ -157,22 +158,22 @@ function RenameForm({ chain, others, busy, onSave }: { chain: GymChain; others: 
   const merge = others.find((c) => c.name.toLowerCase() === n.toLowerCase());
   return (
     <form
-      className="stack"
+      className="flex flex-col gap-4 text-left"
       onSubmit={(e) => {
         e.preventDefault();
         if (n) onSave(n);
       }}
     >
-      <label className="field">
+      <label className={field}>
         <span>Name</span>
         <input value={name} maxLength={200} autoFocus onChange={(e) => setName(e.target.value)} />
       </label>
-      <p className="dim small">
+      <p className="text-dim text-[0.875rem]">
         {merge
           ? `${merge.name} is already on the list. Saving moves ${chain.gyms === 1 ? "its 1 gym" : `its ${chain.gyms} gyms`} there and removes ${chain.name}.`
           : "Every gym with this chain gets the new name."}
       </p>
-      <button className="btn primary" disabled={busy || !n || n === chain.name}>{merge ? "Merge" : "Save"}</button>
+      <button className={btn("primary")} disabled={busy || !n || n === chain.name}>{merge ? "Merge" : "Save"}</button>
     </form>
   );
 }

@@ -12,6 +12,9 @@ import { navigate, paths } from "../router";
 import { errMsg } from "../stores/auth";
 import { Hint } from "./Hint";
 import { Sheet } from "./Sheet";
+import { btn, card, cx } from "../lib/ui";
+
+const LINK_BTN = cx(btn("quiet"), "min-h-9 px-2 py-0");
 
 function exerciseLine(e: ProgramDay["exercises"][number]): string {
   return e.tags.length > 0 ? `${e.exercise_name} · ${e.tags.map((t) => t.name).join(", ")}` : e.exercise_name;
@@ -53,9 +56,9 @@ export function StartDayButton({ plan, starter, disabled }: { plan: ActivePlan; 
   if (!day) return null;
   return (
     <Hint label={`Start ${day.name} (n)`}>
-      <button className="btn primary resume" data-shortcut="n" onClick={() => void starter.start(day)} disabled={disabled || starter.starting !== null}>
+      <button className={cx(btn("primary"), "flex-col gap-0.5")} data-shortcut="n" onClick={() => void starter.start(day)} disabled={disabled || starter.starting !== null}>
         <span>{starter.starting === day.id ? "Starting…" : `Start ${day.name}`}</span>
-        <span className="resume-sub">Up next · {preview(day)}</span>
+        <span className="text-[0.875rem] font-medium opacity-85">Up next · {preview(day)}</span>
       </button>
     </Hint>
   );
@@ -67,33 +70,33 @@ export function SplitLinks({ plan, starter, onEmpty, disabled }: { plan: ActiveP
   const last = new Map(plan.days.map((d) => [d.id, d.last_done_at]));
   return (
     <>
-      <div className="split-links">
-        <span className="dim small split-links-name">{plan.program.name}</span>
-        <button className="btn quiet" onClick={() => setOpen(true)}>Other days</button>
-        {!disabled && <button className="btn quiet" onClick={onEmpty}>Empty workout</button>}
-        <button className="btn quiet" onClick={() => navigate(paths.splits)}>Splits ›</button>
+      <div className="-mt-2 flex flex-wrap items-center gap-1 max-[480px]:justify-between">
+        <span className="min-w-0 flex-1 truncate text-dim text-[0.875rem] max-[480px]:hidden">{plan.program.name}</span>
+        <button className={LINK_BTN} onClick={() => setOpen(true)}>Other days</button>
+        {!disabled && <button className={LINK_BTN} onClick={onEmpty}>Empty workout</button>}
+        <button className={LINK_BTN} onClick={() => navigate(paths.splits)}>Splits ›</button>
       </div>
       <Sheet open={open} onOpenChange={setOpen} title={plan.program.name}>
-        <div className="stack">
-          <ul className="split-others">
+        <div className="flex flex-col gap-4 text-left">
+          <ul className="flex flex-col gap-2">
             {plan.program.days.map((d) => (
-              <li key={d.id} className="split-other">
-                <span className="split-other-main">
+              <li key={d.id} className="flex items-center gap-3 rounded-field border border-border bg-surface px-3 py-2">
+                <span className="flex min-w-0 flex-1 flex-col">
                   <span>
                     <b>{d.name}</b>
-                    {d.id === plan.next_day_id && <span className="pill split-active-pill">Up next</span>}
+                    {d.id === plan.next_day_id && <span className="inline-flex items-center rounded-full bg-[color-mix(in_srgb,var(--color-accent)_16%,transparent)] px-2 py-0.5 text-[0.75rem] font-[650] text-accent ml-2 align-middle">Up next</span>}
                   </span>
-                  <span className="dim small">{lastDoneText(last.get(d.id) ?? null)} · {preview(d, 3)}</span>
+                  <span className="text-dim text-[0.875rem]">{lastDoneText(last.get(d.id) ?? null)} · {preview(d, 3)}</span>
                 </span>
-                <button className="btn" disabled={disabled || starter.starting !== null} onClick={() => void starter.start(d)}>
+                <button className={cx(btn(), "min-h-10 whitespace-nowrap")} disabled={disabled || starter.starting !== null} onClick={() => void starter.start(d)}>
                   {starter.starting === d.id ? "Starting…" : "Start"}
                 </button>
               </li>
             ))}
           </ul>
-          <div className="row-actions" style={{ justifyContent: "space-between" }}>
-            <button className="btn quiet" onClick={() => navigate(paths.split(plan.program.id))}>Edit this split</button>
-            {!disabled && <button className="btn" onClick={() => { setOpen(false); onEmpty(); }}>Empty workout</button>}
+          <div className="mt-4 flex justify-between gap-3">
+            <button className={btn("quiet")} onClick={() => navigate(paths.split(plan.program.id))}>Edit this split</button>
+            {!disabled && <button className={btn()} onClick={() => { setOpen(false); onEmpty(); }}>Empty workout</button>}
           </div>
         </div>
       </Sheet>
@@ -106,17 +109,17 @@ export function SplitSuggestion({ finishedWorkouts }: { finishedWorkouts: number
   const { programs } = usePrograms();
   const [dismissed, setDismissed] = useState(splitSuggestionDismissed);
   const show = shouldSuggestSplit({ splits: programs ? programs.length : null, following: false, finishedWorkouts, dismissed });
-  if (!show) return <button className="btn quiet split-link" onClick={() => navigate(paths.splits)}>Splits ›</button>;
+  if (!show) return <button className={cx(btn("quiet"), "self-start pl-0")} onClick={() => navigate(paths.splits)}>Splits ›</button>;
   return (
-    <section className="card split-suggest" aria-label="Plan your week">
-      <b>Plan your week</b>
-      <span className="dim small">Lay out your training days once. Next time, start a workout from a day and its exercises are already there.</span>
-      <div className="split-suggest-actions">
-        <button className="btn primary" onClick={() => navigate(paths.splitTemplates)}>Use a template</button>
-        <button className="btn" onClick={() => navigate(paths.splits)}>Build my own</button>
+    <section className={cx(card, "flex flex-col gap-3 border-[color-mix(in_srgb,var(--color-accent)_45%,var(--color-border))] bg-[color-mix(in_srgb,var(--color-accent)_7%,var(--color-surface))]")} aria-label="Plan your week">
+      <b className="text-[1.0625rem]">Plan your week</b>
+      <span className="text-dim text-[0.875rem]">Lay out your training days once. Next time, start a workout from a day and its exercises are already there.</span>
+      <div className="grid grid-cols-2 gap-2">
+        <button className={btn("primary")} onClick={() => navigate(paths.splitTemplates)}>Use a template</button>
+        <button className={btn()} onClick={() => navigate(paths.splits)}>Build my own</button>
       </div>
       <button
-        className="btn quiet"
+        className={btn("quiet")}
         onClick={() => {
           dismissSplitSuggestion();
           setDismissed(true);

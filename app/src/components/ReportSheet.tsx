@@ -3,6 +3,7 @@ import { api } from "../api/client";
 import { toastError, toastInfo } from "../lib/toast";
 import { errMsg } from "../stores/auth";
 import { Sheet } from "./Sheet";
+import { btn, field } from "../lib/ui";
 
 /** Tell the moderators about a person, or about one of their workouts. */
 export function ReportSheet({
@@ -29,10 +30,11 @@ export function ReportSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={title}>
-      <form className="stack" onSubmit={send}>
-        <label className="field">
+      <form className="flex flex-col gap-4 text-left" onSubmit={send}>
+        <label className={field}>
           <span>What's wrong?</span>
           <textarea
+            className="min-h-24 resize-y rounded-field border border-border bg-surface p-3 text-fg placeholder:text-[#757575] focus:border-accent focus:outline-none"
             value={reason}
             maxLength={500}
             rows={4}
@@ -41,8 +43,8 @@ export function ReportSheet({
             autoFocus
           />
         </label>
-        <p className="dim small">Only moderators see this. The person isn't told who reported them.</p>
-        <button className="btn primary big" disabled={busy || !reason.trim()}>{busy ? "Sending…" : "Send report"}</button>
+        <p className="text-dim text-[0.875rem]">Only moderators see this. The person isn't told who reported them.</p>
+        <button className={btn("primary", "big")} disabled={busy || !reason.trim()}>{busy ? "Sending…" : "Send report"}</button>
       </form>
     </Sheet>
   );

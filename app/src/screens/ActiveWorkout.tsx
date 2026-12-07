@@ -18,6 +18,11 @@ import { useAuth } from "../stores/auth";
 import { referenceSet, useWorkout } from "../stores/workout";
 import type { UnitSystem, WorkoutExercise } from "../api/types";
 import { SkeletonDetail } from "../components/Skeleton";
+import { btn, card, cx, iconBtn, screen } from "../lib/ui";
+
+/** A tappable chip: the gym, directions, the times. */
+const CHIP_ACTION = "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border bg-surface-2 px-3 py-0.5 text-[0.9375rem] text-fg no-underline active:scale-[0.98] [transition:background-color_140ms,border-color_140ms,color_140ms,transform_90ms_var(--ease-app)]";
+const TYPE_OPT = "type-opt min-h-8 cursor-pointer rounded-field border border-border bg-surface-2 px-3 font-semibold active:scale-[0.98] data-[pressed]:border-accent data-[pressed]:bg-accent data-[pressed]:text-on-accent [transition:background-color_140ms,border-color_140ms,color_140ms,transform_90ms_var(--ease-app)]";
 
 /**
  * The screen for logging a workout. With `edit` it is the same screen on a finished one: the clock gives way to the
@@ -44,11 +49,11 @@ export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean
 
   if (!workout) {
     return (
-      <main className="screen">
-        <button className="btn quiet back" onClick={() => navigate(leave, { replace: edit })}>{edit ? "‹ Workout" : "‹ Train"}</button>
+      <main className={screen()}>
+        <button className={btn("quiet", "back")} onClick={() => navigate(leave, { replace: edit })}>{edit ? "‹ Workout" : "‹ Train"}</button>
         {error ? (
-          <p className="error" role="alert">
-            {error} <button className="link" onClick={() => void load(id)}>Retry</button>
+          <p className="text-danger" role="alert">
+            {error} <button className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-accent underline" onClick={() => void load(id)}>Retry</button>
           </p>
         ) : (
           loading && <SkeletonDetail cards={2} />
@@ -77,46 +82,46 @@ export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean
   }
 
   return (
-    <main className="screen with-bar">
-      <header className="workout-head">
-        <div className="head-row">
-          <button className="btn quiet back" onClick={() => navigate(leave, { replace: edit })}>{edit ? "‹ Workout" : "‹ Train"}</button>
-          {edit ? <span className="timer dim">Editing</span> : <ElapsedTimer startedAt={workout.started_at} />}
+    <main className={screen("with-bar")}>
+      <header className="flex flex-col items-start gap-3">
+        <div className="flex w-full items-center justify-between">
+          <button className={btn("quiet", "back")} onClick={() => navigate(leave, { replace: edit })}>{edit ? "‹ Workout" : "‹ Train"}</button>
+          {edit ? <span className={TIMER}>Editing</span> : <ElapsedTimer startedAt={workout.started_at} />}
         </div>
         <TitleField key={workout.id} value={workout.title ?? ""} onCommit={(t) => void rename(t)} />
         {edit && workout.ended_at && (
-          <button className="chip action when" onClick={() => setPickTimes(true)}>
+          <button className={cx(CHIP_ACTION, "self-start")} onClick={() => setPickTimes(true)}>
             {formatDate(workout.started_at, workout.timezone)} · {formatTime(workout.started_at, workout.timezone)}–{formatTime(workout.ended_at, workout.timezone)} ·{" "}
             {formatDuration(workout.started_at, workout.ended_at)}
           </button>
         )}
-        <div className="gym-line">
-          <button className="chip action" onClick={() => setPickGym(true)}>
+        <div className="flex flex-wrap gap-2">
+          <button className={CHIP_ACTION} onClick={() => setPickGym(true)}>
             {workout.gym?.name ?? "+ Add gym"}
           </button>
           {workout.gym && (
-            <ExternalLink className="chip action" href={directionsUrl(workout.gym)} aria-label={`Directions to ${workout.gym.name}`}>
+            <ExternalLink className={CHIP_ACTION} href={directionsUrl(workout.gym)} aria-label={`Directions to ${workout.gym.name}`}>
               Directions
             </ExternalLink>
           )}
         </div>
       </header>
 
-      <div className="stack-lg">
+      <div className="flex flex-col gap-4">
         {workout.exercises.map((we) => (
           <ExerciseCard key={we.id} we={we} live={!edit} />
         ))}
       </div>
 
-      {workout.exercises.length === 0 && <p className="dim empty">Add your first exercise to get going.</p>}
-      <button className="btn big" onClick={() => setPickExercise(true)}>Add exercise</button>
-      {!edit && <button className="btn quiet danger-text" onClick={() => setConfirmDiscard(true)}>Discard workout</button>}
+      {workout.exercises.length === 0 && <p className="py-6 text-center text-dim">Add your first exercise to get going.</p>}
+      <button className={btn("big")} onClick={() => setPickExercise(true)}>Add exercise</button>
+      {!edit && <button className={btn("quiet", "danger-text")} onClick={() => setConfirmDiscard(true)}>Discard workout</button>}
 
-      <div className="bar">
+      <div className="bar fixed inset-x-0 bottom-0 z-5 bg-[linear-gradient(to_top,var(--color-bg)_70%,transparent)] px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
         {edit ? (
-          <button className="btn primary big" onClick={() => navigate(leave, { replace: edit })}>Done</button>
+          <button className={cx(btn("primary", "big"), BAR_BTN)} onClick={() => navigate(leave, { replace: edit })}>Done</button>
         ) : (
-          <button className="btn primary big" onClick={onFinish} disabled={busy}>Finish workout</button>
+          <button className={cx(btn("primary", "big"), BAR_BTN)} onClick={onFinish} disabled={busy}>Finish workout</button>
         )}
       </div>
 
@@ -148,10 +153,15 @@ export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean
   );
 }
 
+/** The button in the finish bar: as wide as the column. */
+const BAR_BTN = "mx-auto flex w-full max-w-[488px]";
+
+const TIMER = "text-[1.25rem] font-semibold text-accent tabular-nums";
+
 /** The running clock. It owns the one-second tick so nothing else on the screen redraws with it. */
 function ElapsedTimer({ startedAt }: { startedAt: string }) {
   const now = useNow(1000);
-  return <span className="timer" role="timer" aria-label="Elapsed time">{formatElapsed(startedAt, now)}</span>;
+  return <span className={TIMER} role="timer" aria-label="Elapsed time">{formatElapsed(startedAt, now)}</span>;
 }
 
 /** Already finished elsewhere: show the recap instead. */
@@ -164,7 +174,7 @@ function TitleField({ value, onCommit }: { value: string; onCommit: (v: string) 
   const [draft, setDraft] = useState(value);
   return (
     <input
-      className="title-input"
+      className="min-h-11 w-full rounded-field border border-transparent bg-transparent py-2 pr-3 pl-0 text-[1.5rem] font-bold text-fg transition-[border-color] duration-140 placeholder:text-[#6f757e] hover:border-border hover:pl-3 focus:border-accent focus:bg-surface focus:pl-3"
       aria-label="Workout title"
       placeholder="Workout"
       value={draft}
@@ -198,57 +208,57 @@ const ExerciseCard = memo(function ExerciseCard({ we, live }: { we: WorkoutExerc
   const hintText = ref ? formatSet(ref, unit, kind) : "";
 
   return (
-    <section className="card exercise" aria-label={we.exercise_name}>
-      <header className="ex-head">
+    <section className={cx(card, "flex animate-[rise-in_220ms_var(--ease-app)] flex-col gap-3 max-[361px]:p-3")} aria-label={we.exercise_name}>
+      <header className="flex items-start justify-between gap-2">
         <div>
-          <h2>{we.exercise_name}</h2>
+          <h2 className="text-[1.125rem] font-[650]">{we.exercise_name}</h2>
           {we.tags.length > 0 && (
-            <div className="chips">
+            <div className="mt-2 flex flex-wrap gap-2">
               {we.tags.map((t) => (
-                <span key={t.id} className="chip static">{t.name}</span>
+                <span key={t.id} className="inline-flex min-h-7 items-center rounded-full border border-border bg-surface-2 px-3 py-0.5 text-[0.8125rem] text-dim">{t.name}</span>
               ))}
             </div>
           )}
         </div>
         {kind !== "duration" && kind !== "distance" && (
           <ToggleGroup
-            className="type-group unit-toggle"
+            className="ml-auto inline-grid grid-cols-[auto_auto] gap-0.5"
             value={[unit]}
             onValueChange={(v) => v[0] && void setExerciseUnit(we.id, v[0] as UnitSystem)}
             aria-label={`${we.exercise_name} weight unit`}
           >
-            <Toggle value="metric" className="type-opt">kg</Toggle>
-            <Toggle value="imperial" className="type-opt">lb</Toggle>
+            <Toggle value="metric" className={TYPE_OPT}>kg</Toggle>
+            <Toggle value="imperial" className={TYPE_OPT}>lb</Toggle>
           </ToggleGroup>
         )}
-        <button className="icon-btn" aria-label={`Remove ${we.exercise_name}`} onClick={() => (we.sets.length ? setConfirmRemove(true) : void removeExercise(we.id))}>
+        <button className={cx(iconBtn, "-mt-1.5 -mr-2")} aria-label={`Remove ${we.exercise_name}`} onClick={() => (we.sets.length ? setConfirmRemove(true) : void removeExercise(we.id))}>
           <span aria-hidden>🗑</span>
         </button>
       </header>
 
       {we.sets.length > 0 && (
-        <div className="set-head" aria-hidden="true">
-          <span className="sh-badge" />
-          <div className="set-fields">
+        <div className="-mb-1 flex gap-2 text-[0.75rem] text-dim max-[361px]:gap-1" aria-hidden="true">
+          <span className="w-11 flex-none max-[361px]:w-10" />
+          <div className="flex min-w-0 flex-1 gap-2 max-[361px]:gap-1">
             {setColumns(kind, unit).map((c) => (
-              <span key={c.label} style={{ flexGrow: c.grow }}>{c.label}</span>
+              <span key={c.label} className="min-w-0 flex-[1_1_0] text-center" style={{ flexGrow: c.grow }}>{c.label}</span>
             ))}
           </div>
-          {tracksReps(kind) && <span className="sh-rir" />}
-          <span className="sh-x" />
+          {tracksReps(kind) && <span className="w-11 flex-none max-[361px]:w-10" />}
+          <span className="w-11 flex-none max-[361px]:w-9" />
         </div>
       )}
       {we.sets.length > 0 && (
-        <ol className="sets">
+        <ol className="flex flex-col gap-2">
           {we.sets.map((s, i) => (
             <SetRow key={s.id} weId={we.id} set={s} index={i} kind={kind} unit={unit} />
           ))}
         </ol>
       )}
 
-      {hintText && <p className="hint">Last time: {hintText}</p>}
+      {hintText && <p className="text-[0.875rem] text-dim">Last time: {hintText}</p>}
       <button
-        className="btn"
+        className={btn()}
         disabled={adding}
         onClick={async () => {
           setAdding(true);

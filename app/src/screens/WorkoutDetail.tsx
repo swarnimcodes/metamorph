@@ -8,6 +8,7 @@ import { toastError } from "../lib/toast";
 import { navigate, paths } from "../router";
 import { errMsg, useAuth } from "../stores/auth";
 import { SkeletonDetail } from "../components/Skeleton";
+import { btn, screen } from "../lib/ui";
 
 export function WorkoutDetail({ id }: { id: string }) {
   const unit = useAuth((s) => s.user?.unit_system ?? "metric");
@@ -30,17 +31,17 @@ export function WorkoutDetail({ id }: { id: string }) {
 
 
   return (
-    <main className="screen medium">
-      <button className="btn quiet back" onClick={() => navigate(paths.home)}>‹ Train</button>
-      {error && <p className="error" role="alert">{error}</p>}
+    <main className={screen("medium")}>
+      <button className={btn("quiet", "back")} onClick={() => navigate(paths.home)}>‹ Train</button>
+      {error && <p className="text-danger" role="alert">{error}</p>}
       {!w && !error && <SkeletonDetail />}
       {w && (
         <>
           <WorkoutView w={w} unit={unit} progressFrom={paths.detail(id)} />
 
-          <button className="btn" onClick={() => navigate(paths.editWorkout(id), { replace: true })}>Edit workout</button>
-          <div className="delete-row">
-            <button className="btn quiet danger-text" onClick={() => setConfirm(true)}>Delete workout</button>
+          <button className={btn()} onClick={() => navigate(paths.editWorkout(id), { replace: true })}>Edit workout</button>
+          <div className="mt-8 flex justify-center border-t border-border pt-4">
+            <button className={btn("quiet", "danger-text")} onClick={() => setConfirm(true)}>Delete workout</button>
           </div>
           <Confirm
             open={confirm}

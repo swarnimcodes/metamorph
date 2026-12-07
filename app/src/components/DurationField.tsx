@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { haptic } from "../lib/haptics";
 import { formatDuration, parseDuration } from "../lib/duration";
 import { MAX_DURATION_S } from "../lib/numeric";
+import { numInput, numRoot } from "./NumField";
 
 interface Props {
   value: number | null;
@@ -45,8 +46,9 @@ export function DurationField({ value, label, grow = 1, onCommit }: Props) {
   }
 
   return (
-    <div className="num" style={{ flexGrow: grow }}>
+    <div className={numRoot} style={{ flexGrow: grow }}>
       <Input
+        className={numInput}
         aria-label={label}
         inputMode="numeric"
         enterKeyHint="done"

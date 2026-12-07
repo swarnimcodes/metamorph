@@ -12,6 +12,7 @@ import { useBlocked, useFriendRequests, useFriends, useHistory, usePeopleSearch,
 import { useGymSearch } from "../lib/useGymSearch";
 import { navigate, paths } from "../router";
 import { SkeletonPeople, SkeletonRows } from "../components/Skeleton";
+import { btn, card, cx, field, iconBtn, screen } from "../lib/ui";
 
 type Section = "friends" | "find" | "gyms";
 const SECTIONS: { id: Section; label: string }[] = [
@@ -25,22 +26,22 @@ export function Social() {
   const unread = useUnreadCount();
 
   return (
-    <main className="screen wide">
-      <header className="bw-head">
+    <main className={screen("wide")}>
+      <header className="flex items-center justify-between gap-3">
         <h1>Social</h1>
-        <button className="icon-btn bell" onClick={() => navigate(paths.notifications)} aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}>
+        <button className={cx(iconBtn, "relative")} onClick={() => navigate(paths.notifications)} aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}>
           <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9" />
             <path d="M10 20a2 2 0 0 0 4 0" />
           </svg>
-          {unread > 0 && <span className="badge" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
+          {unread > 0 && <span className="absolute -top-1 -right-1 inline-grid h-[18px] min-w-[18px] animate-[pop_320ms_var(--ease-app)] place-items-center rounded-full bg-accent px-[5px] text-[0.6875rem] font-bold text-on-accent" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
         </button>
       </header>
 
-      <Tabs.Root value={section} onValueChange={(v) => setSection(v as Section)} className="stack">
-        <Tabs.List className="social-tabs" aria-label="Social sections">
+      <Tabs.Root value={section} onValueChange={(v) => setSection(v as Section)} className="flex flex-col gap-4 text-left">
+        <Tabs.List className="grid grid-cols-3 gap-2" aria-label="Social sections">
           {SECTIONS.map((s) => (
-            <Tabs.Tab key={s.id} value={s.id} className="btn">
+            <Tabs.Tab key={s.id} value={s.id} className={btn()}>
               {s.label}
             </Tabs.Tab>
           ))}
@@ -59,46 +60,46 @@ function FriendsSection({ onFind }: { onFind: () => void }) {
   const blocked = useBlocked();
 
   return (
-    <div className="stack">
+    <div className="flex flex-col gap-4 text-left">
       {incoming.length > 0 && (
-        <section className="stack" aria-labelledby="requests-h">
+        <section className="flex flex-col gap-4 text-left" aria-labelledby="requests-h">
           <h2 id="requests-h">Requests · {incoming.length}</h2>
-          <ul className="card people-list">
+          <ul className={cx(card, "list-none px-4 py-0 [&>li+li]:border-t [&>li+li]:border-border")}>
             {incoming.map((p) => <RequestRow key={p.id} person={p} direction="incoming" />)}
           </ul>
         </section>
       )}
 
-      <section className="stack" aria-labelledby="friends-h">
+      <section className="flex flex-col gap-4 text-left" aria-labelledby="friends-h">
         <h2 id="friends-h">Friends{friends.length > 0 && ` · ${friends.length}`}</h2>
         {loading && <SkeletonPeople count={3} />}
         {!loading && friends.length === 0 && (
-          <div className="stack">
-            <p className="dim empty">No friends yet. Search for someone by name or username.</p>
-            <button className="btn" onClick={onFind}>Find people</button>
+          <div className="flex flex-col gap-4 text-left">
+            <p className="text-center py-6 text-dim">No friends yet. Search for someone by name or username.</p>
+            <button className={btn()} onClick={onFind}>Find people</button>
           </div>
         )}
         {friends.length > 0 && (
-          <ul className="card people-list">
+          <ul className={cx(card, "list-none px-4 py-0 [&>li+li]:border-t [&>li+li]:border-border")}>
             {friends.map((p) => <PersonRow key={p.id} person={p} action={false} />)}
           </ul>
         )}
       </section>
 
       {outgoing.length > 0 && (
-        <section className="stack" aria-labelledby="sent-h">
+        <section className="flex flex-col gap-4 text-left" aria-labelledby="sent-h">
           <h2 id="sent-h">Sent</h2>
-          <ul className="card people-list">
+          <ul className={cx(card, "list-none px-4 py-0 [&>li+li]:border-t [&>li+li]:border-border")}>
             {outgoing.map((p) => <RequestRow key={p.id} person={p} direction="outgoing" />)}
           </ul>
         </section>
       )}
 
       {blocked.length > 0 && (
-        <Collapsible.Root className="collapsible stack">
-          <Collapsible.Trigger className="collapsible-trigger dim">Blocked · {blocked.length}</Collapsible.Trigger>
-          <Collapsible.Panel className="collapsible-panel">
-            <ul className="card people-list">
+        <Collapsible.Root className="flex flex-col gap-4 text-left">
+          <Collapsible.Trigger className="flex w-full cursor-pointer items-center border-0 bg-transparent py-2 text-left text-inherit">Blocked · {blocked.length}</Collapsible.Trigger>
+          <Collapsible.Panel className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-[ease] data-[ending-style]:h-0 data-[starting-style]:h-0">
+            <ul className={cx(card, "list-none px-4 py-0 [&>li+li]:border-t [&>li+li]:border-border")}>
               {blocked.map((p) => <PersonRow key={p.id} person={p} />)}
             </ul>
           </Collapsible.Panel>
@@ -114,21 +115,21 @@ function FindSection() {
   const ready = q.trim().length >= 3;
 
   return (
-    <div className="stack">
-      <label className="field">
+    <div className="flex flex-col gap-4 text-left">
+      <label className={field}>
         <span className="sr-only">Search people</span>
         <input type="search" placeholder="Search by name or username" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoFocus />
       </label>
-      {tooShort && <p className="dim small">Type at least 3 characters.</p>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {tooShort && <p className="text-dim text-[0.875rem]">Type at least 3 characters.</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
       {people.length > 0 && (
-        <ul className="card people-list" aria-busy={searching} aria-label="People">
+        <ul className={cx(card, "list-none px-4 py-0 [&>li+li]:border-t [&>li+li]:border-border")} aria-busy={searching} aria-label="People">
           {people.map((p) => <PersonRow key={p.id} person={p} />)}
         </ul>
       )}
       {searching && people.length === 0 && <SkeletonPeople count={3} />}
-      {ready && !searching && !error && people.length === 0 && <p className="dim empty">No one found.</p>}
-      <p className="dim small">
+      {ready && !searching && !error && people.length === 0 && <p className="text-center py-6 text-dim">No one found.</p>}
+      <p className="text-dim text-[0.875rem]">
         People can find you by name or username and see when you joined. Your workouts stay private until you're friends.
       </p>
     </div>
@@ -149,12 +150,12 @@ function GymsSection() {
 
   return (
     <>
-      <section className="stack" aria-labelledby="gyms-h">
-        <div className="bw-head">
+      <section className="flex flex-col gap-4 text-left" aria-labelledby="gyms-h">
+        <div className="flex items-center justify-between gap-3">
           <h2 id="gyms-h">Gyms</h2>
-          <button className="btn" onClick={() => setAdding(true)}>Add gym</button>
+          <button className={btn()} onClick={() => setAdding(true)}>Add gym</button>
         </div>
-        <label className="field">
+        <label className={field}>
           <span className="sr-only">Search gyms</span>
           <Hint label="Search (/)">
             <input type="search" data-shortcut="/" aria-keyshortcuts="/" placeholder="Search by name, area or city" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
@@ -163,38 +164,38 @@ function GymsSection() {
 
         {showMine && (
           <>
-            <h3 className="section-label">Your gyms</h3>
-            <ul className="rows card gym-grid" aria-label="Your gyms">
+            <h3 className="mt-3 text-[0.75rem] font-semibold tracking-[0.06em] text-dim uppercase">Your gyms</h3>
+            <ul className={cx(card, "list-none px-4 py-0 [&>li+li]:border-t [&>li+li]:border-border lg:grid lg:grid-cols-1 lg:gap-2 lg:border-0 lg:bg-transparent lg:p-0 lg:[&>li]:rounded-card lg:[&>li]:border lg:[&>li]:border-border lg:[&>li]:bg-surface lg:[&>li]:px-4")} aria-label="Your gyms">
               {mine.map(({ gym, visits: n, last }) => (
-                <li key={gym.id} className="gym-row">
-                  <button className="gym-main gym-link" onClick={() => navigate(paths.gym(gym.id))} aria-label={`${gym.name}, open gym`}>
-                    <span className="card-title">{gym.name}</span>
-                    <span className="dim small">{gymPlace(gym) || "—"}</span>
+                <li key={gym.id} className="flex animate-[fade-in_200ms_ease-out] items-center justify-between gap-3 py-3 hover:bg-[color-mix(in_srgb,var(--color-surface-2)_45%,transparent)] lg:rounded-card">
+                  <button className="flex min-w-0 flex-1 cursor-pointer flex-col items-start border-0 bg-transparent p-0 text-left focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => navigate(paths.gym(gym.id))} aria-label={`${gym.name}, open gym`}>
+                    <span className="font-[650]">{gym.name}</span>
+                    <span className="text-dim text-[0.875rem]">{gymPlace(gym) || "—"}</span>
                   </button>
-                  <span className="gym-visits">
+                  <span className="flex-none text-right text-[0.875rem] whitespace-nowrap [&>strong]:font-[650]">
                     <strong>{n}</strong> {n === 1 ? "visit" : "visits"}
-                    <span className="dim small">last {formatDate(last)}</span>
+                    <span className="block text-dim text-[0.875rem]">last {formatDate(last)}</span>
                   </span>
                 </li>
               ))}
             </ul>
-            <h3 className="section-label">All gyms</h3>
+            <h3 className="mt-3 text-[0.75rem] font-semibold tracking-[0.06em] text-dim uppercase">All gyms</h3>
           </>
         )}
         {found.length > 0 && (
-          <ul className="rows card gym-grid" aria-busy={loading} aria-label="Gyms">
+          <ul className={cx(card, "list-none px-4 py-0 [&>li+li]:border-t [&>li+li]:border-border lg:grid lg:grid-cols-1 lg:gap-2 lg:border-0 lg:bg-transparent lg:p-0 lg:[&>li]:rounded-card lg:[&>li]:border lg:[&>li]:border-border lg:[&>li]:bg-surface lg:[&>li]:px-4")} aria-busy={loading} aria-label="Gyms">
             {found.map((g) => (
-              <li key={g.id} className="gym-row">
-                <button className="gym-main gym-link" onClick={() => navigate(paths.gym(g.id))} aria-label={`${g.name}, open gym`}>
-                  <span className="card-title">
+              <li key={g.id} className="flex animate-[fade-in_200ms_ease-out] items-center justify-between gap-3 py-3 hover:bg-[color-mix(in_srgb,var(--color-surface-2)_45%,transparent)] lg:rounded-card">
+                <button className="flex min-w-0 flex-1 cursor-pointer flex-col items-start border-0 bg-transparent p-0 text-left focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" onClick={() => navigate(paths.gym(g.id))} aria-label={`${g.name}, open gym`}>
+                  <span className="font-[650]">
                     {g.name}
-                    {g.verified && <span className="chip static verified">Verified</span>}
+                    {g.verified && <span className="ml-2 inline-flex min-h-7 items-center rounded-full border border-border bg-surface-2 px-3 py-0.5 text-[0.8125rem] text-dim">Verified</span>}
                   </span>
-                  <span className="dim small">
+                  <span className="text-dim text-[0.875rem]">
                     {gymLine(g) || "—"}
                   </span>
                 </button>
-                <ExternalLink className="btn small-btn" href={directionsUrl(g)} aria-label={`Directions to ${g.name}`}>
+                <ExternalLink className={btn("small")} href={directionsUrl(g)} aria-label={`Directions to ${g.name}`}>
                   Directions
                 </ExternalLink>
               </li>
@@ -202,7 +203,7 @@ function GymsSection() {
           </ul>
         )}
         {loading && found.length === 0 && <SkeletonRows count={4} label="Loading gyms" />}
-        {!loading && found.length === 0 && <p className="dim empty">{q.trim() ? "No gyms match." : "No gyms yet."}</p>}
+        {!loading && found.length === 0 && <p className="text-center py-6 text-dim">{q.trim() ? "No gyms match." : "No gyms yet."}</p>}
       </section>
 
       <Sheet open={adding} onOpenChange={setAdding} title="New gym">

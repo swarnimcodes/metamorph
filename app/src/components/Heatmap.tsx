@@ -60,21 +60,21 @@ export function Heatmap({ data, unit, cell = 12 }: { data: Consistency; unit: Un
   const selectedDay = selected ? byDate.get(selected) : undefined;
 
   return (
-    <div className="heat" style={{ "--cell": `${cell}px`, "--gap": `${GAP}px` } as React.CSSProperties}>
-      <div className="heat-frame" role="group" aria-label={summary}>
-        <div className="heat-wd" aria-hidden="true">
+    <div style={{ "--cell": `${cell}px`, "--gap": `${GAP}px` } as React.CSSProperties}>
+      <div className="flex gap-2" role="group" aria-label={summary}>
+        <div className="mt-5 grid flex-none grid-rows-[repeat(7,var(--cell))] gap-[var(--gap)] text-[0.625rem] leading-[var(--cell)] text-dim" aria-hidden="true">
           {WEEKDAYS.map(([row, label]) => (
             <span key={label} style={{ gridRow: row + 1 }}>{label}</span>
           ))}
         </div>
-        <div className="heat-scroll" ref={scroller}>
-          <div className="heat-content">
-            <div className="heat-months" aria-hidden="true">
+        <div className="min-w-0 flex-1 overflow-x-auto pb-2" ref={scroller}>
+          <div className="relative w-max pr-7">
+            <div className="relative mb-1 h-4 text-[0.6875rem] text-dim" aria-hidden="true">
               {grid.months.map((m) => (
-                <span key={m.col} style={{ left: `calc(${m.col} * (var(--cell) + var(--gap)))` }}>{monthName(m.month)}</span>
+                <span key={m.col} className="absolute top-0" style={{ left: `calc(${m.col} * (var(--cell) + var(--gap)))` }}>{monthName(m.month)}</span>
               ))}
             </div>
-            <div className="heat-grid">
+            <div className="grid auto-cols-[var(--cell)] grid-flow-col grid-rows-[repeat(7,var(--cell))] gap-[var(--gap)]">
               {grid.weeks.flatMap((week, c) =>
                 week.map((cell, r) =>
                   cell ? (
@@ -85,7 +85,7 @@ export function Heatmap({ data, unit, cell = 12 }: { data: Consistency; unit: Un
                         if (el) cells.current.set(cell.date, el);
                         else cells.current.delete(cell.date);
                       }}
-                      className="heat-cell"
+                      className="heat-cell size-[var(--cell)] cursor-pointer rounded-[3px] border border-transparent bg-[var(--heat-0)] p-0 hover:outline-2 hover:outline-offset-1 hover:outline-dim focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus data-[level=0]:border-[var(--heat-0-edge)] data-[level=1]:bg-[var(--heat-1)] data-[level=2]:bg-[var(--heat-2)] data-[level=3]:bg-[var(--heat-3)] data-selected:outline-2 data-selected:outline-offset-1 data-selected:outline-fg hover:data-selected:outline-dim"
                       data-level={cell.level}
                       data-selected={cell.date === selected ? "" : undefined}
                       tabIndex={cell.date === active ? 0 : -1}
@@ -104,9 +104,9 @@ export function Heatmap({ data, unit, cell = 12 }: { data: Consistency; unit: Un
           </div>
         </div>
       </div>
-      <div className="heat-foot">
-        <p className="small heat-readout" aria-live="polite">
-          {selectedDay ? describe(selectedDay, unit) : <span className="dim">Select a day for details.</span>}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="min-h-[1.4em] text-[0.875rem]" aria-live="polite">
+          {selectedDay ? describe(selectedDay, unit) : <span className="text-dim">Select a day for details.</span>}
         </p>
       </div>
     </div>

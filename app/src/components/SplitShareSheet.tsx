@@ -6,6 +6,7 @@ import { isAndroidApp } from "../lib/platform";
 import { toastError, toastInfo } from "../lib/toast";
 import { errMsg } from "../stores/auth";
 import { Sheet } from "./Sheet";
+import { btn } from "../lib/ui";
 
 /** Share a split as a file anyone can import: download it, or copy its text to paste somewhere. */
 export function SplitShareSheet({ open, onOpenChange, programId, name }: { open: boolean; onOpenChange: (o: boolean) => void; programId: string; name: string }) {
@@ -49,14 +50,14 @@ export function SplitShareSheet({ open, onOpenChange, programId, name }: { open:
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={`Share ${name}`}>
-      <div className="stack">
-        <p className="dim">
+      <div className="flex flex-col gap-4 text-left">
+        <p className="text-dim">
           A split file holds the days, exercises, variations and targets. Anyone can import it into their own account. Exercises you made yourself are not included.
         </p>
         {canDownload && (
-          <button className="btn primary big" onClick={() => void download()} disabled={busy}>Download file</button>
+          <button className={btn("primary", "big")} onClick={() => void download()} disabled={busy}>Download file</button>
         )}
-        <button className={canDownload ? "btn big" : "btn primary big"} onClick={() => void copy()} disabled={busy}>Copy as text</button>
+        <button className={canDownload ? btn("big") : btn("primary", "big")} onClick={() => void copy()} disabled={busy}>Copy as text</button>
       </div>
     </Sheet>
   );

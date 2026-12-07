@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
 import { contentSecurityPolicy, targetOf } from "./src/lib/csp";
@@ -20,7 +21,7 @@ function csp(mode: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), csp(mode)],
+  plugins: [react(), tailwindcss(), csp(mode)],
 
   // What is shown at the bottom of the You tab, so a deploy is visible: the version from package.json, and the
   // commit CI built from (GitHub Actions sets GITHUB_SHA; a build on a laptop has none and says so).

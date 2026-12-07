@@ -7,6 +7,7 @@ import type { Option } from "../lib/typeahead";
 import { toastError, toastInfo } from "../lib/toast";
 import { errMsg, useAuth } from "../stores/auth";
 import { Typeahead } from "./Typeahead";
+import { btn, cx, field } from "../lib/ui";
 
 /** What the form edits: every field is a string; blank means "none". */
 export interface GymFormValues {
@@ -96,7 +97,7 @@ export function GymForm({ value, onChange }: { value: GymFormValues; onChange: (
 
   return (
     <>
-      <label className="field">
+      <label className={field}>
         <span>Name</span>
         <input value={value.name} required maxLength={200} onChange={(e) => set({ name: e.target.value })} />
       </label>
@@ -129,15 +130,15 @@ export function GymForm({ value, onChange }: { value: GymFormValues; onChange: (
         />
       )}
       <Typeahead label="City (optional)" mode="free" options={cityList} value={value.city} onChange={(city) => set({ city })} />
-      <label className="field">
+      <label className={field}>
         <span>Area (optional)</span>
         <input value={value.area} maxLength={200} placeholder="Neighbourhood, e.g. Aundh" onChange={(e) => set({ area: e.target.value })} />
       </label>
-      <label className="field">
+      <label className={field}>
         <span>Address (optional)</span>
         <input value={value.address} maxLength={200} onChange={(e) => set({ address: e.target.value })} />
       </label>
-      <label className="field">
+      <label className={field}>
         <span>Google Maps link (optional)</span>
         <input type="url" inputMode="url" placeholder="https://maps.app.goo.gl/…" value={value.maps_url} onChange={(e) => set({ maps_url: e.target.value })} />
       </label>
@@ -169,14 +170,14 @@ function RequestChain() {
 
   if (!open) {
     return (
-      <p className="dim small">
-        Not listed? Leave it blank, or <button type="button" className="link" onClick={() => setOpen(true)}>ask for the chain</button>.
+      <p className="text-dim text-[0.875rem]">
+        Not listed? Leave it blank, or <button type="button" className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-accent underline" onClick={() => setOpen(true)}>ask for the chain</button>.
       </p>
     );
   }
   return (
-    <div className="chain-add">
-      <label className="field">
+    <div className="flex items-end gap-2">
+      <label className={cx(field, "min-w-0 flex-1")}>
         <span className="sr-only">Chain to ask for</span>
         <input
           value={name}
@@ -193,7 +194,7 @@ function RequestChain() {
           }}
         />
       </label>
-      <button type="button" className="btn" disabled={busy || !name.trim()} onClick={() => void send()}>Ask</button>
+      <button type="button" className={btn()} disabled={busy || !name.trim()} onClick={() => void send()}>Ask</button>
     </div>
   );
 }

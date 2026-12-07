@@ -15,6 +15,7 @@ import { Sheet } from "../components/Sheet";
 import { SplitLinks, SplitSuggestion, StartDayButton, useDayStarter } from "../components/SplitPlan";
 import { WorkoutTimes } from "../components/WorkoutTimes";
 import { isoToZoned } from "../lib/zonedTime";
+import { btn, cx, screen } from "../lib/ui";
 
 export function Home() {
   const { items, pending, hasMore, loadMore, loadingMore, error, retry } = useHistory();
@@ -62,33 +63,33 @@ export function Home() {
 
   const startButton = unfinished ? (
     <Hint label="Resume (n)">
-      <button className="btn primary resume" data-shortcut="n" onClick={() => navigate(paths.workout(unfinished.id))}>
+      <button className={cx(btn("primary"), "flex-col gap-0.5")} data-shortcut="n" onClick={() => navigate(paths.workout(unfinished.id))}>
         <span>Resume workout</span>
-        <span className="resume-sub">{formatElapsed(unfinished.started_at, now)}</span>
+        <span className="text-[0.875rem] font-medium opacity-85">{formatElapsed(unfinished.started_at, now)}</span>
       </button>
     </Hint>
   ) : plan && plan.program.days.length > 0 ? (
     <StartDayButton plan={plan} starter={starter} disabled={starting || pending} />
   ) : (
     <Hint label="Start workout (n)">
-      <button className="btn primary" data-shortcut="n" onClick={start} disabled={starting || pending}>
+      <button className={btn("primary")} data-shortcut="n" onClick={start} disabled={starting || pending}>
         {starting ? "Starting…" : "Start workout"}
       </button>
     </Hint>
   );
 
   return (
-    <main className="screen wide">
-      <header className="page-head">
+    <main className={screen("wide")}>
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1>Train</h1>
-          {!pending && <p className="dim">{plural(thisWeek, "workout")} this week</p>}
+          {!pending && <p className="text-dim">{plural(thisWeek, "workout")} this week</p>}
         </div>
       </header>
 
-      <div className="start-row">
+      <div className="flex items-stretch gap-3 [&_.btn.primary]:min-h-12 [&_.btn.primary]:flex-1 [&_.btn:not(.primary)]:whitespace-nowrap">
         {startButton}
-        <button className="btn" onClick={() => setPastOpen(true)} aria-label="Add a past workout">{plan ? "+ Past" : "+ Past workout"}</button>
+        <button className={btn()} onClick={() => setPastOpen(true)} aria-label="Add a past workout">{plan ? "+ Past" : "+ Past workout"}</button>
       </div>
       {plan && plan.program.days.length > 0 ? (
         <SplitLinks plan={plan} starter={starter} onEmpty={() => void start()} disabled={unfinished !== undefined || starting} />
@@ -100,27 +101,27 @@ export function Home() {
       </Sheet>
 
       {error && (
-        <p className="error" role="alert">
-          {error} <button className="link" onClick={retry}>Retry</button>
+        <p className="text-danger" role="alert">
+          {error} <button className="min-h-11 cursor-pointer bg-transparent p-0 text-accent underline" onClick={retry}>Retry</button>
         </p>
       )}
 
       {months.map((m) => (
-        <section key={m.key} className="month">
-          <h2 className="group-title">{m.label}</h2>
-          <ul className="history">
+        <section key={m.key} className="flex flex-col gap-2">
+          <h2 className="text-[0.8125rem] font-[650] tracking-[0.06em] text-dim uppercase">{m.label}</h2>
+          <ul className="divide-y divide-border overflow-hidden rounded-card bg-surface">
             {m.items.map((w) => {
               const custom = w.title && w.title !== "Workout" ? w.title : null;
               const mins = w.ended_at ? Math.round((new Date(w.ended_at).getTime() - new Date(w.started_at).getTime()) / 60000) : 0;
               const meta = [w.gym?.name, mins > 0 ? formatDuration(w.started_at, w.ended_at as string) : null].filter(Boolean);
               return (
-                <li key={w.id}>
-                  <button className="row" onClick={() => navigate(paths.detail(w.id))}>
-                    <span className="row-main">
-                      <span className="row-title">{custom ?? formatDate(w.started_at, w.timezone)}</span>
-                      <span className="dim small">{[custom ? formatDate(w.started_at, w.timezone) : null, ...meta].filter(Boolean).join(" · ")}</span>
+                <li key={w.id} className="animate-[fade-in_200ms_ease-out]">
+                  <button className="flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-4 bg-transparent px-4 py-3 text-left [transition:background-color_140ms] hover:bg-surface-2 max-sm:flex-col max-sm:items-start max-sm:gap-0.5" onClick={() => navigate(paths.detail(w.id))}>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="font-semibold">{custom ?? formatDate(w.started_at, w.timezone)}</span>
+                      <span className="text-[0.875rem] text-dim">{[custom ? formatDate(w.started_at, w.timezone) : null, ...meta].filter(Boolean).join(" · ")}</span>
                     </span>
-                    <span className="row-side dim small">
+                    <span className="flex-none text-right text-[0.875rem] text-dim max-sm:text-left">
                       {plural(w.exercise_count, "exercise")} · {plural(w.set_count, "set")}
                     </span>
                   </button>
@@ -131,10 +132,10 @@ export function Home() {
         </section>
       ))}
 
-      {!pending && !error && finished.length === 0 && !unfinished && <p className="dim empty">No workouts yet. Start your first one.</p>}
+      {!pending && !error && finished.length === 0 && !unfinished && <p className="py-6 text-center text-dim">No workouts yet. Start your first one.</p>}
       {pending && !error && <SkeletonRows count={5} label="Loading your workouts" />}
       {hasMore && (
-        <button className="btn quiet" onClick={loadMore} disabled={loadingMore}>
+        <button className={btn("quiet")} onClick={loadMore} disabled={loadingMore}>
           {loadingMore ? "Loading…" : "Show earlier"}
         </button>
       )}

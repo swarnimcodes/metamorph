@@ -14,6 +14,14 @@ import {
   resumeAndroidBrowserSignIn,
 } from "../lib/google";
 import { isAndroidApp, isDesktopApp } from "../lib/platform";
+import { btn, cx } from "../lib/ui";
+
+/** Our own outlined button face. Google's real button sits invisibly on top of it and takes the click, so it ignores the pointer itself. */
+const FACE =
+  "pointer-events-none absolute inset-0 flex items-center justify-center gap-3 rounded-field border border-border bg-transparent font-medium text-fg [transition:background-color_120ms,border-color_120ms] group-hover/slot:border-[#4a4f59] group-hover/slot:bg-surface group-focus-within/slot:outline-2 group-focus-within/slot:outline-offset-2 group-focus-within/slot:outline-focus";
+const SLOT = "group/slot relative h-11 w-full";
+const BUSY = "pointer-events-none opacity-60";
+const LINK = "cursor-pointer border-0 bg-transparent p-0 text-accent underline";
 
 /** Google's "G" mark, unmodified colours. */
 function GoogleG() {
@@ -123,20 +131,20 @@ function NativeGoogleButton({
   }
 
   return (
-    <div className="google-wrap" aria-busy={disabled || picking || undefined}>
-      <div className={disabled || picking ? "google-slot is-busy" : "google-slot"}>
-        <button type="button" className="google-face google-native" onClick={() => void pick(browserOnly)} disabled={disabled || picking}>
+    <div className="flex w-full flex-col items-center gap-3" aria-busy={disabled || picking || undefined}>
+      <div className={cx(SLOT, (disabled || picking) && BUSY)}>
+        <button type="button" className={cx(FACE, "pointer-events-auto w-full cursor-pointer")} onClick={() => void pick(browserOnly)} disabled={disabled || picking}>
           <GoogleG />
           <span>{picking && inBrowser ? "Waiting for your browser…" : "Continue with Google"}</span>
         </button>
       </div>
       {browserSignIn && !picking && (
-        <button type="button" className="link quiet-link" onClick={() => void pick(true)} disabled={disabled}>
+        <button type="button" className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-[0.875rem] text-dim no-underline hover:text-fg hover:underline" onClick={() => void pick(true)} disabled={disabled}>
           Sign in with your browser instead
         </button>
       )}
       {picking && inBrowser && (
-        <div className="google-hint" role="status">
+        <div className="mt-3 flex flex-col gap-2 rounded-field border border-border bg-surface px-4 py-3 text-left text-[0.9375rem] text-dim [&_strong]:font-[650] [&_strong]:text-fg" role="status">
           <p>
             <strong>Continue in your browser.</strong> We've opened Google's sign-in page there. Choose your
             account, then return to Metamorph.
@@ -144,14 +152,14 @@ function NativeGoogleButton({
           {slow && (
             <p>
               Nothing opened, or you closed it?{" "}
-              <button type="button" className="link" onClick={() => void pick(inBrowser)}>
+              <button type="button" className={cx(LINK, "min-h-0")} onClick={() => void pick(inBrowser)}>
                 Open it again
               </button>
             </p>
           )}
         </div>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className="text-danger" role="alert">{error}</p>}
     </div>
   );
 }
@@ -176,18 +184,18 @@ function WebGoogleButton({ onCredential, disabled }: { onCredential: (idToken: s
 
   if (!GOOGLE_CLIENT_ID) return null;
   return (
-    <div className="google-wrap" aria-busy={disabled || undefined}>
-      <div className={disabled ? "google-slot is-busy" : "google-slot"}>
-        <div className="google-face" aria-hidden="true">
+    <div className="flex w-full flex-col items-center gap-3" aria-busy={disabled || undefined}>
+      <div className={cx(SLOT, disabled && BUSY)}>
+        <div className={FACE} aria-hidden="true">
           <GoogleG />
           <span>Continue with Google</span>
         </div>
-        <div ref={host} className="google-overlay" />
+        <div ref={host} className="absolute inset-x-0 top-0.5 h-10 cursor-pointer overflow-hidden opacity-[0.001] [transform:scaleY(1.1)]" />
       </div>
       {loadError && (
-        <div className="stack-sm">
-          <p className="error" role="alert">{loadError}. Check your connection and try again.</p>
-          <button type="button" className="btn" onClick={() => setLoadError(null)}>Retry</button>
+        <div className="flex flex-col gap-1">
+          <p className="text-danger" role="alert">{loadError}. Check your connection and try again.</p>
+          <button type="button" className={btn()} onClick={() => setLoadError(null)}>Retry</button>
         </div>
       )}
     </div>

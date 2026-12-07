@@ -4,6 +4,7 @@ import { directionsUrl } from "../lib/gyms";
 import { exerciseUnit, formatWeight } from "../lib/units";
 import { workingSetCount, workoutVolumeKg } from "../lib/workoutSummary";
 import { navigate, paths } from "../router";
+import { card, cx } from "../lib/ui";
 import { ExternalLink } from "./ExternalLink";
 
 /**
@@ -16,63 +17,63 @@ export function WorkoutView({ w, unit, progressFrom }: { w: Workout; unit: UnitS
   const volume = workoutVolumeKg(w);
   return (
     <>
-      <header className="stack-sm">
+      <header className="flex flex-col gap-1">
         <h1>{w.title || formatDate(w.started_at, w.timezone)}</h1>
-        <p className="dim">
+        <p className="text-dim">
           {w.title && `${formatDate(w.started_at, w.timezone)} · `}
           {formatTime(w.started_at, w.timezone)}
           {w.ended_at && ` · ${formatDuration(w.started_at, w.ended_at)}`}
         </p>
         {sets > 0 && (
-          <p className="workout-summary">
+          <p className="flex flex-wrap items-center gap-2 font-[550]">
             {plural(w.exercises.length, "exercise")} · {plural(sets, "set")}
             {volume > 0 && ` · ${formatWeight(volume, unit)} lifted`}
           </p>
         )}
         {w.gym && (
-          <p className="gym-actions">
-            <button className="chip action" onClick={() => navigate(paths.gym(w.gym!.id))}>{w.gym.name}</button>
-            <ExternalLink className="chip action" href={directionsUrl(w.gym)} aria-label={`Directions to ${w.gym.name}`}>
+          <p className="flex flex-wrap items-center gap-3">
+            <button className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border bg-surface-2 px-3 py-0.5 text-[0.9375rem] text-fg no-underline hover:text-fg active:scale-[0.98] [transition:background-color_140ms,border-color_140ms,color_140ms,transform_90ms_var(--ease-app)]" onClick={() => navigate(paths.gym(w.gym!.id))}>{w.gym.name}</button>
+            <ExternalLink className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border bg-surface-2 px-3 py-0.5 text-[0.9375rem] text-fg no-underline hover:text-fg active:scale-[0.98] [transition:background-color_140ms,border-color_140ms,color_140ms,transform_90ms_var(--ease-app)]" href={directionsUrl(w.gym)} aria-label={`Directions to ${w.gym.name}`}>
               Directions
             </ExternalLink>
           </p>
         )}
       </header>
 
-      {w.exercises.length === 0 && <p className="dim empty">Nothing was logged.</p>}
-      <div className="stack-lg exercises-grid">
+      {w.exercises.length === 0 && <p className="py-6 text-center text-dim">Nothing was logged.</p>}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:items-start">
         {w.exercises.map((we) => (
-          <section key={we.id} className="card exercise" aria-label={we.exercise_name}>
+          <section key={we.id} className={cx(card, "flex animate-[rise-in_220ms_var(--ease-app)] flex-col gap-3 max-[361px]:p-3")} aria-label={we.exercise_name}>
             <h2>
               {progressFrom ? (
                 <a
-                  className="exercise-link"
+                  className="group -my-2 flex min-h-11 items-center justify-between gap-3 rounded-field text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                   href={`#${paths.exercise(we.exercise_id, we.variant_key, progressFrom)}`}
                   aria-label={`${we.exercise_name}, view progress`}
                 >
-                  <span>{we.exercise_name}</span>
-                  <span className="exercise-link-chevron" aria-hidden="true">›</span>
+                  <span className="underline-offset-3 group-hover:underline">{we.exercise_name}</span>
+                  <span className="text-[1.4rem] leading-none text-dim" aria-hidden="true">›</span>
                 </a>
               ) : (
                 we.exercise_name
               )}
             </h2>
             {we.tags.length > 0 && (
-              <div className="chips">
+              <div className="mt-2 flex flex-wrap gap-2">
                 {we.tags.map((t) => (
-                  <span key={t.id} className="chip static">{t.name}</span>
+                  <span key={t.id} className="inline-flex min-h-7 items-center rounded-full border border-border bg-surface-2 px-3 py-0.5 text-[0.8125rem] text-dim">{t.name}</span>
                 ))}
               </div>
             )}
             {we.sets.length === 0 ? (
-              <p className="dim">{plural(0, "set")}</p>
+              <p className="text-dim">{plural(0, "set")}</p>
             ) : (
-              <ol className="recap">
+              <ol className="flex flex-col gap-2">
                 {we.sets.map((s, i) => (
-                  <li key={s.id} data-type={s.set_type}>
-                    <span className="recap-n">{i + 1}</span>
+                  <li key={s.id} data-type={s.set_type} className="flex items-center gap-3">
+                    <span className="w-[1.5em] text-dim tabular-nums">{i + 1}</span>
                     <span>{formatSet(s, exerciseUnit(we, unit), we.kind) || "—"}</span>
-                    {s.set_type !== "working" && <span className="chip static">{s.set_type}</span>}
+                    {s.set_type !== "working" && <span className="inline-flex min-h-7 items-center rounded-full border border-border bg-surface-2 px-3 py-0.5 text-[0.8125rem] text-dim">{s.set_type}</span>}
                   </li>
                 ))}
               </ol>

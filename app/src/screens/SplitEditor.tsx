@@ -12,6 +12,13 @@ import { useFollowSplit, useSplitActions } from "../lib/splits";
 import { useMediaQuery } from "../lib/useMediaQuery";
 import { takeMadeFrom } from "../lib/splitNudge";
 import { navigate, paths } from "../router";
+import { btn, cx, field, iconBtn, screen } from "../lib/ui";
+
+const MENU_POPUP =
+  "min-w-[220px] origin-(--transform-origin) rounded-card border border-border bg-surface p-1 shadow-[0_8px_24px_rgb(0_0_0/0.35)] [transition:opacity_0.12s,scale_0.12s] data-[ending-style]:scale-[0.97] data-[ending-style]:opacity-0 data-[starting-style]:scale-[0.97] data-[starting-style]:opacity-0";
+const MENU_ITEM =
+  "flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-field border-0 bg-transparent px-3 text-left text-inherit outline-none data-[disabled]:cursor-default data-[disabled]:opacity-40 data-[highlighted]:bg-surface-2";
+const PAIR = "grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2";
 
 /** One split: its days and exercises, arranged by dragging (a board on wide screens, one day at a time on a phone). */
 export function SplitEditor({ id }: { id: string }) {
@@ -46,11 +53,11 @@ export function SplitEditor({ id }: { id: string }) {
 
   if (!program) {
     return (
-      <main className="screen wide">
-        <button className="btn quiet back" onClick={() => navigate(paths.splits)}>‹ Splits</button>
+      <main className={screen("wide")}>
+        <button className={btn("quiet", "back")} onClick={() => navigate(paths.splits)}>‹ Splits</button>
         {error ? (
-          <p className="error" role="alert">
-            {error} <button className="link" onClick={retry}>Retry</button>
+          <p className="text-danger" role="alert">
+            {error} <button className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-accent underline" onClick={retry}>Retry</button>
           </p>
         ) : (
           <SkeletonRows count={3} label="Loading the split" />
@@ -70,25 +77,25 @@ export function SplitEditor({ id }: { id: string }) {
   }
 
   return (
-    <main className={board ? "screen split-screen" : "screen wide"}>
-      <button className="btn quiet back" onClick={() => navigate(program.is_template ? paths.adminTemplates : paths.splits)}>
+    <main className={board ? screen("board") : screen("wide")}>
+      <button className={btn("quiet", "back")} onClick={() => navigate(program.is_template ? paths.adminTemplates : paths.splits)}>
         {program.is_template ? "‹ Templates" : "‹ Splits"}
       </button>
-      <header className="page-head">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1>
-            <button className="split-title" onClick={() => setRenamingSplit(true)} aria-label={`${program.name}: rename`}>{program.name}</button>
+            <button className="cursor-pointer border-0 bg-transparent p-0 text-left text-inherit [font:inherit] hover:text-accent" onClick={() => setRenamingSplit(true)} aria-label={`${program.name}: rename`}>{program.name}</button>
           </h1>
-          <p className="dim small">
+          <p className="text-dim text-[0.875rem]">
             {program.is_template ? "A template: everyone is offered it, and changes show for them straight away." : "Changes save as you make them."}
           </p>
         </div>
-        <div className="split-head-actions">
-          <button className="btn" onClick={() => setSharing(true)}>Share</button>
+        <div className="flex items-center gap-2">
+          <button className={btn()} onClick={() => setSharing(true)}>Share</button>
           {program.is_template ? (
-            <span className="pill">Template</span>
+            <span className="inline-flex items-center rounded-full bg-[color-mix(in_srgb,var(--color-accent)_16%,transparent)] px-2 py-0.5 text-[0.75rem] font-[650] text-accent">Template</span>
           ) : (
-            <button className={following ? "btn" : "btn primary"} onClick={() => void (following ? unfollow(id) : follow(id))}>
+            <button className={following ? btn() : cx(btn("primary"), "px-6 py-0")} onClick={() => void (following ? unfollow(id) : follow(id))}>
               {following ? "Following ✓" : "Make active"}
             </button>
           )}
@@ -96,9 +103,9 @@ export function SplitEditor({ id }: { id: string }) {
       </header>
 
       {madeFrom && (
-        <p className="split-banner" role="status">
+        <p className="flex items-center justify-between gap-2 rounded-field border border-[color-mix(in_srgb,#7fd1a0_40%,var(--color-border))] bg-[color-mix(in_srgb,#7fd1a0_12%,var(--color-surface))] px-3 py-2 text-[0.9375rem]" role="status">
           <span>Made from {madeFrom}. Drag, rename or swap anything: it is yours now.</span>
-          <button className="icon-btn" aria-label="Dismiss" onClick={() => setMadeFrom(null)}><span aria-hidden>✕</span></button>
+          <button className={iconBtn} aria-label="Dismiss" onClick={() => setMadeFrom(null)}><span aria-hidden>✕</span></button>
         </p>
       )}
 
@@ -192,12 +199,12 @@ function NameForm({ initial, max, onSave }: { initial: string; max: number; onSa
     setBusy(false);
   }
   return (
-    <form className="stack" onSubmit={(e) => void submit(e)}>
-      <label className="field">
+    <form className="flex flex-col gap-4 text-left" onSubmit={(e) => void submit(e)}>
+      <label className={field}>
         Name
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={max} autoFocus autoComplete="off" />
       </label>
-      <button className="btn primary big" disabled={busy || !name.trim()}>Save</button>
+      <button className={btn("primary", "big")} disabled={busy || !name.trim()}>Save</button>
     </form>
   );
 }
@@ -218,38 +225,38 @@ function ExerciseMenu({
   const target = targetText(exercise);
   return (
     <Menu.Root>
-      <Menu.Trigger className="icon-btn" aria-label={`${exercise.exercise_name}: options`}>
+      <Menu.Trigger className={iconBtn} aria-label={`${exercise.exercise_name}: options`}>
         <span aria-hidden>⋮</span>
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner className="menu-positioner" align="end" sideOffset={6}>
-          <Menu.Popup className="menu-popup">
-            <Menu.Item className="menu-item" disabled={first} onClick={() => onShift(-1)}>↑ Move up</Menu.Item>
-            <Menu.Item className="menu-item" disabled={last} onClick={() => onShift(1)}>↓ Move down</Menu.Item>
-            <Menu.Item className="menu-item" onClick={onEdit}>
+        <Menu.Positioner className="z-30" align="end" sideOffset={6}>
+          <Menu.Popup className={MENU_POPUP}>
+            <Menu.Item className={MENU_ITEM} disabled={first} onClick={() => onShift(-1)}>↑ Move up</Menu.Item>
+            <Menu.Item className={MENU_ITEM} disabled={last} onClick={() => onShift(1)}>↓ Move down</Menu.Item>
+            <Menu.Item className={MENU_ITEM} onClick={onEdit}>
               <span>Edit sets and reps</span>
-              <span className="dim small">{target || "Not set"}</span>
+              <span className="text-dim text-[0.875rem]">{target || "Not set"}</span>
             </Menu.Item>
             <Menu.SubmenuRoot>
-              <Menu.SubmenuTrigger className="menu-item">
+              <Menu.SubmenuTrigger className={MENU_ITEM}>
                 <span>Move to day</span>
                 <span aria-hidden>›</span>
               </Menu.SubmenuTrigger>
               <Menu.Portal>
-                <Menu.Positioner className="menu-positioner" sideOffset={4}>
-                  <Menu.Popup className="menu-popup">
+                <Menu.Positioner className="z-30" sideOffset={4}>
+                  <Menu.Popup className={MENU_POPUP}>
                     {days.map((d) => (
-                      <Menu.Item key={d.id} className="menu-item" disabled={d.id === currentDay} onClick={() => onMove(d.id)}>
+                      <Menu.Item key={d.id} className={MENU_ITEM} disabled={d.id === currentDay} onClick={() => onMove(d.id)}>
                         <span>{d.name}</span>
-                        <span className="dim small">{d.id === currentDay ? "Here" : `${d.count} ${d.count === 1 ? "exercise" : "exercises"}`}</span>
+                        <span className="text-dim text-[0.875rem]">{d.id === currentDay ? "Here" : `${d.count} ${d.count === 1 ? "exercise" : "exercises"}`}</span>
                       </Menu.Item>
                     ))}
                   </Menu.Popup>
                 </Menu.Positioner>
               </Menu.Portal>
             </Menu.SubmenuRoot>
-            <Menu.Separator className="menu-sep" />
-            <Menu.Item className="menu-item danger-text" onClick={onRemove}>Remove from this day</Menu.Item>
+            <Menu.Separator className="my-1 h-px bg-border" />
+            <Menu.Item className={MENU_ITEM} onClick={onRemove}>Remove from this day</Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
@@ -279,24 +286,24 @@ function TargetsForm({ exercise, onSave }: { exercise: ProgramExercise; onSave: 
     setBusy(false);
   }
   return (
-    <form className="stack" onSubmit={(e) => void submit(e)}>
-      <label className="field">
+    <form className="flex flex-col gap-4 text-left" onSubmit={(e) => void submit(e)}>
+      <label className={field}>
         Sets
         <input inputMode="numeric" value={sets} onChange={(e) => setSets(e.target.value)} placeholder="3" aria-invalid={badSets} />
       </label>
-      <div className="split-menu-pair">
-        <label className="field">
+      <div className={PAIR}>
+        <label className={cx(field, "min-w-0 [&_input]:w-full [&_input]:min-w-0")}>
           Reps from
           <input inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value)} placeholder="8" aria-invalid={badMin || backwards} />
         </label>
-        <label className="field">
+        <label className={cx(field, "min-w-0 [&_input]:w-full [&_input]:min-w-0")}>
           to
           <input inputMode="numeric" value={max} onChange={(e) => setMax(e.target.value)} placeholder="12" aria-invalid={badMax || backwards} />
         </label>
       </div>
-      {backwards && <p className="error" role="alert">The first number must not be more than the second.</p>}
-      <p className="dim small">All three are optional. Leave a field empty to clear it.</p>
-      <button className="btn primary big" disabled={busy || invalid}>Save</button>
+      {backwards && <p className="text-danger" role="alert">The first number must not be more than the second.</p>}
+      <p className="text-dim text-[0.875rem]">All three are optional. Leave a field empty to clear it.</p>
+      <button className={btn("primary", "big")} disabled={busy || invalid}>Save</button>
     </form>
   );
 }
@@ -315,13 +322,13 @@ function DayMenu({
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
-    <div className="stack">
+    <div className="flex flex-col gap-4 text-left">
       <NameForm initial={name} max={40} onSave={onRename} />
-      <div className="split-menu-pair">
-        <button className="btn" disabled={index === 0} onClick={() => onMove(-1)}>← Earlier</button>
-        <button className="btn" disabled={index === count - 1} onClick={() => onMove(1)}>Later →</button>
+      <div className={PAIR}>
+        <button className={btn()} disabled={index === 0} onClick={() => onMove(-1)}>← Earlier</button>
+        <button className={btn()} disabled={index === count - 1} onClick={() => onMove(1)}>Later →</button>
       </div>
-      <button className="btn quiet danger-text" onClick={() => setConfirming(true)}>Delete day</button>
+      <button className={btn("quiet", "danger-text")} onClick={() => setConfirming(true)}>Delete day</button>
       <Confirm
         open={confirming}
         onOpenChange={setConfirming}

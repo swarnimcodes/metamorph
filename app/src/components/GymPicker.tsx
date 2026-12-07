@@ -6,6 +6,7 @@ import { gymLine } from "../lib/gyms";
 import { CreateGym } from "./CreateGym";
 import { Sheet } from "./Sheet";
 import { SkeletonRows } from "./Skeleton";
+import { btn, field, iconBtn, rowCard } from "../lib/ui";
 
 type View = "pick" | "create";
 
@@ -35,26 +36,26 @@ export function GymPicker({ open, onOpenChange }: { open: boolean; onOpenChange:
       title={view === "pick" ? "Choose gym" : "New gym"}
       leading={
         view === "create" && (
-          <button className="icon-btn" aria-label="Back" onClick={() => setView("pick")}>
+          <button className={iconBtn} aria-label="Back" onClick={() => setView("pick")}>
             <span aria-hidden>‹</span>
           </button>
         )
       }
     >
       {view === "pick" ? (
-        <div className="stack">
-          <label className="field">
+        <div className="flex flex-col gap-4 text-left">
+          <label className={field}>
             <span className="sr-only">Search gyms</span>
             <input type="search" placeholder="Search gyms" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoFocus />
           </label>
 
           {found.length > 0 && (
-            <ul className="list" aria-busy={loading} aria-label="Gyms">
+            <ul className="flex flex-col gap-2" aria-busy={loading} aria-label="Gyms">
               {found.map((g) => (
                 <li key={g.id}>
-                  <button className="card row-btn" onClick={() => choose(g)}>
-                    <span className="card-title">{g.name}</span>
-                    <span className="dim small">{gymLine(g)}</span>
+                  <button className={rowCard} onClick={() => choose(g)}>
+                    <span className="font-[650]">{g.name}</span>
+                    <span className="text-dim text-[0.875rem]">{gymLine(g)}</span>
                   </button>
                 </li>
               ))}
@@ -62,8 +63,8 @@ export function GymPicker({ open, onOpenChange }: { open: boolean; onOpenChange:
           )}
 
           {loading && found.length === 0 && <SkeletonRows count={4} label="Loading gyms" />}
-          {!loading && found.length === 0 && <p className="dim empty">No gyms found.</p>}
-          <button className="btn" onClick={() => setView("create")}>Create new gym</button>
+          {!loading && found.length === 0 && <p className="text-center py-6 text-dim">No gyms found.</p>}
+          <button className={btn()} onClick={() => setView("create")}>Create new gym</button>
         </div>
       ) : (
         <CreateGym initialName={q.trim()} onCreated={choose} />

@@ -13,6 +13,7 @@ import { navigate, paths, useOrigin } from "../router";
 import { useAuth } from "../stores/auth";
 import type { PersonProfile } from "../api/types";
 import { SkeletonCard, SkeletonProfile, SkeletonRows } from "../components/Skeleton";
+import { btn, card, cx, screen } from "../lib/ui";
 
 function memberSince(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { month: "long", year: "numeric" });
@@ -24,12 +25,12 @@ export function PersonPage({ id }: { id: string }) {
   const back = () => (window.history.length > 1 ? window.history.back() : navigate(paths.social));
 
   return (
-    <main className="screen medium">
-      <button className="btn quiet back" onClick={back}>‹ {origin?.label ?? "Social"}</button>
+    <main className={screen("medium")}>
+      <button className={btn("quiet", "back")} onClick={back}>‹ {origin?.label ?? "Social"}</button>
       {error && (
-        <div className="stack">
-          <p className="error" role="alert">{error}</p>
-          <button className="btn" onClick={reload}>Retry</button>
+        <div className="flex flex-col gap-4 text-left">
+          <p className="text-danger" role="alert">{error}</p>
+          <button className={btn()} onClick={reload}>Retry</button>
         </div>
       )}
       {!person && !error && <SkeletonProfile />}
@@ -51,52 +52,52 @@ function Profile({ person }: { person: PersonProfile }) {
 
   return (
     <>
-      <header className="profile-head">
+      <header className="flex items-center gap-4">
         <Avatar name={person.display_name} url={person.avatar_url} size={72} />
-        <div className="stack-sm">
+        <div className="flex flex-col gap-1">
           <h1>{person.display_name}</h1>
-          <p className="dim">@{person.username}</p>
+          <p className="text-dim">@{person.username}</p>
         </div>
       </header>
 
       {rel !== "self" && (
-        <div className="gym-actions">
-          {rel === "none" && <button className="btn primary" disabled={busy} onClick={() => void send(person.id)}>Add friend</button>}
+        <div className="flex flex-wrap items-center gap-3">
+          {rel === "none" && <button className={btn("primary")} disabled={busy} onClick={() => void send(person.id)}>Add friend</button>}
           {rel === "request_sent" && (
             <>
-              <span className="chip static">Request sent</span>
-              <button className="btn" disabled={busy} onClick={() => void remove(person.id, true)}>Cancel</button>
+              <span className="animate-[pop_260ms_var(--ease-app)] inline-flex min-h-7 items-center rounded-full border border-border bg-surface-2 px-3 py-0.5 text-[0.8125rem] text-dim">Request sent</span>
+              <button className={btn()} disabled={busy} onClick={() => void remove(person.id, true)}>Cancel</button>
             </>
           )}
           {rel === "request_received" && (
             <>
-              <button className="btn primary" disabled={busy} onClick={() => void accept(person.id)}>Accept</button>
-              <button className="btn" disabled={busy} onClick={() => void remove(person.id, true)}>Decline</button>
+              <button className={btn("primary")} disabled={busy} onClick={() => void accept(person.id)}>Accept</button>
+              <button className={btn()} disabled={busy} onClick={() => void remove(person.id, true)}>Decline</button>
             </>
           )}
-          {isFriend && <button className="btn" disabled={busy} onClick={() => setConfirm("unfriend")}>Friends ✓</button>}
-          {rel === "blocked" && <button className="btn" disabled={busy} onClick={() => void unblock(person.id)}>Unblock</button>}
-          {rel !== "blocked" && <button className="btn quiet" onClick={() => setConfirm("block")}>Block</button>}
-          <button className="btn quiet" onClick={() => setReporting(true)}>Report</button>
+          {isFriend && <button className={btn()} disabled={busy} onClick={() => setConfirm("unfriend")}>Friends ✓</button>}
+          {rel === "blocked" && <button className={btn()} disabled={busy} onClick={() => void unblock(person.id)}>Unblock</button>}
+          {rel !== "blocked" && <button className={btn("quiet")} onClick={() => setConfirm("block")}>Block</button>}
+          <button className={btn("quiet")} onClick={() => setReporting(true)}>Report</button>
         </div>
       )}
 
-      <section className="card stack-sm" aria-label="About">
-        <p className="dim">Member since {memberSince(person.member_since)}</p>
+      <section className={cx(card, "flex flex-col gap-1")} aria-label="About">
+        <p className="text-dim">Member since {memberSince(person.member_since)}</p>
         <p>{person.workouts === 1 ? "1 workout" : `${person.workouts} workouts`}</p>
-        {isFriend && person.friends_since && <p className="dim">Friends since {formatDate(person.friends_since)}</p>}
+        {isFriend && person.friends_since && <p className="text-dim">Friends since {formatDate(person.friends_since)}</p>}
         {!isFriend && rel !== "self" && rel !== "blocked" && (
-          <p className="dim small">Become friends to see each other's workouts.</p>
+          <p className="text-dim text-[0.875rem]">Become friends to see each other's workouts.</p>
         )}
       </section>
 
       {isFriend && calendarLoading && <SkeletonCard lines={4} />}
       {isFriend && calendar && (
-        <section className="card stack" aria-labelledby="friend-activity-h">
+        <section className={cx(card, "flex flex-col gap-4 text-left")} aria-labelledby="friend-activity-h">
           <h2 id="friend-activity-h">Activity</h2>
           <ConsistencyBar data={calendar} window={cw.win.id} page={cw.page} onWindow={cw.choose} onOlder={cw.older} onNewer={cw.newer} />
           <Heatmap key={`${calendar.from}-${calendar.to}`} data={calendar} unit={unit} cell={cw.win.cell} />
-          <p className="dim small">
+          <p className="text-dim text-[0.875rem]">
             {plural(calendar.totals.workouts, "workout")} · {plural(calendar.totals.active_days, "active day")} ·{" "}
             {calendar.streak.current_weeks} week streak
           </p>
@@ -106,22 +107,22 @@ function Profile({ person }: { person: PersonProfile }) {
       {isFriend && <FriendSplit person={person} />}
 
       {isFriend && (
-        <section className="stack" aria-labelledby="friend-workouts-h">
+        <section className="flex flex-col gap-4 text-left" aria-labelledby="friend-workouts-h">
           <h2 id="friend-workouts-h">Workouts</h2>
           {loading && <SkeletonRows count={3} label="Loading workouts" />}
-          {!loading && workouts.length === 0 && <p className="dim empty">No workouts yet.</p>}
+          {!loading && workouts.length === 0 && <p className="text-center py-6 text-dim">No workouts yet.</p>}
           {workouts.length > 0 && (
-            <ul className="card history">
+            <ul className={cx(card, "overflow-hidden [&>li+li]:border-t [&>li+li]:border-border [&>li]:animate-[fade-in_200ms_ease-out]")}>
               {workouts.map((w) => (
                 <li key={w.id}>
-                  <button className="row" onClick={() => navigate(paths.friendWorkout(person.id, w.id))}>
-                    <span className="row-main">
-                      <span className="row-title">{w.title || formatDate(w.started_at, w.timezone)}</span>
-                      <span className="row-meta">
+                  <button className="flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-4 border-0 bg-transparent px-4 py-3 text-left transition-[background-color] duration-[140ms] hover:bg-surface-2 max-sm:flex-col max-sm:items-start max-sm:gap-0.5" onClick={() => navigate(paths.friendWorkout(person.id, w.id))}>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="font-semibold">{w.title || formatDate(w.started_at, w.timezone)}</span>
+                      <span>
                         {[w.title ? formatDate(w.started_at, w.timezone) : null, w.gym?.name].filter(Boolean).join(" · ")}
                       </span>
                     </span>
-                    <span className="row-side dim small">{w.exercise_count} exercises · {w.set_count} sets</span>
+                    <span className="flex-none text-right text-dim text-[0.875rem] max-sm:text-left">{w.exercise_count} exercises · {w.set_count} sets</span>
                   </button>
                 </li>
               ))}

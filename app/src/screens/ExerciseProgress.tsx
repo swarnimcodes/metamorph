@@ -10,6 +10,7 @@ import { navigate, paths } from "../router";
 import { useAuth } from "../stores/auth";
 import { useProgress, useStatsExercises } from "../lib/queries";
 import { SkeletonDetail } from "../components/Skeleton";
+import { btn, card, cx, screen } from "../lib/ui";
 
 const SHOWN = 15;
 
@@ -44,21 +45,21 @@ export function ExerciseProgress({ id, variant, from }: { id: string; variant: s
   const weighted = data?.kind === "weight_reps" || data?.kind === "bodyweight_reps" || data?.kind === "assisted_reps";
 
   return (
-    <main className="screen medium">
-      <button className="btn quiet back" onClick={() => navigate(from ?? paths.stats)}>
+    <main className={screen("medium")}>
+      <button className={btn("quiet", "back")} onClick={() => navigate(from ?? paths.stats)}>
         {from?.startsWith("/history/") ? "‹ Workout" : "‹ Progress"}
       </button>
       {error && !data && (
-        <p className="error" role="alert">
-          {error} <button className="link" onClick={retryProgress}>Retry</button>
+        <p className="text-danger" role="alert">
+          {error} <button className="min-h-11 cursor-pointer bg-transparent p-0 text-accent underline" onClick={retryProgress}>Retry</button>
         </p>
       )}
       {!data && !error && <SkeletonDetail cards={2} />}
       {data && (
         <>
-          <header className="stack-sm">
+          <header className="flex flex-col gap-1">
             <h1>{data.name}</h1>
-            {subtitle && <p className="dim">{subtitle}</p>}
+            {subtitle && <p className="text-dim">{subtitle}</p>}
           </header>
 
           {variants.length > 1 && (
@@ -74,23 +75,23 @@ export function ExerciseProgress({ id, variant, from }: { id: string; variant: s
           )}
 
           {data.points.length === 0 ? (
-            <p className="dim">Nothing logged for this exercise yet.</p>
+            <p className="text-dim">Nothing logged for this exercise yet.</p>
           ) : (
             <>
-              <section className="card stack" aria-label="Progress chart">
+              <section className={cx(card, "flex flex-col gap-4 text-left")} aria-label="Progress chart">
                 <ToggleGroup
-                  className="seg"
+                  className="flex overflow-hidden rounded-field border border-border"
                   value={[metric?.id ?? ""]}
                   onValueChange={(v) => v[0] && setMetricId(v[0] as MetricId)}
                   aria-label="Metric"
                 >
                   {metrics.map((m) => (
-                    <Toggle key={m.id} value={m.id} className="seg-opt">{m.label}</Toggle>
+                    <Toggle key={m.id} value={m.id} className="seg-opt min-h-11 flex-1 cursor-pointer border-border bg-transparent px-2 text-[0.875rem] font-semibold text-dim not-first:border-l hover:text-fg data-pressed:bg-surface-2 data-pressed:text-accent hover:data-pressed:text-fg focus-visible:outline-offset-[-3px] [transition:background-color_140ms,border-color_140ms,color_140ms,transform_90ms_var(--ease-app)]">{m.label}</Toggle>
                   ))}
                 </ToggleGroup>
-                <p className="dim small">{caption}</p>
+                <p className="text-[0.875rem] text-dim">{caption}</p>
                 {series.length === 0 ? (
-                  <p className="dim">No data for this metric.</p>
+                  <p className="text-dim">No data for this metric.</p>
                 ) : (
                   <LineChart
                     key={`${metric?.id}|${id}|${variant}`}
@@ -105,39 +106,39 @@ export function ExerciseProgress({ id, variant, from }: { id: string; variant: s
               </section>
 
               {records.length > 0 && (
-                <section className="stack" aria-labelledby="records-h">
+                <section className="flex flex-col gap-4 text-left" aria-labelledby="records-h">
                   <h2 id="records-h">Records</h2>
-                  <dl className="records card">
+                  <dl className={cx(card, "divide-y divide-border px-4 py-0")}>
                     {records.map((r) => (
-                      <div key={r.label}>
-                        <dt>{r.label}</dt>
-                        <dd>{r.value}</dd>
-                        <dd className="dim small">{formatDay(r.date)}</dd>
+                      <div key={r.label} className="grid grid-cols-[1fr_auto] gap-x-3 py-3">
+                        <dt className="text-dim">{r.label}</dt>
+                        <dd className="text-right font-semibold tabular-nums">{r.value}</dd>
+                        <dd className="col-span-full text-left text-[0.875rem] font-normal text-dim">{formatDay(r.date)}</dd>
                       </div>
                     ))}
                   </dl>
                 </section>
               )}
 
-              <section className="stack" aria-labelledby="sessions-h">
+              <section className="flex flex-col gap-4 text-left" aria-labelledby="sessions-h">
                 <h2 id="sessions-h">Sessions</h2>
-                <div className="card table-wrap">
-                  <table className="sessions">
+                <div className={cx(card, "px-4 py-0")}>
+                  <table className="w-full border-collapse text-[0.9375rem] tabular-nums">
                     <thead>
-                      <tr><th scope="col">Date</th><th scope="col">{weighted ? `Sets (${weightLabel(unit)} × reps)` : "Sets"}</th></tr>
+                      <tr><th scope="col" className="py-3 pr-2 pb-2 pl-0 text-left text-[0.75rem] font-semibold text-dim">Date</th><th scope="col" className="py-3 pr-2 pb-2 pl-0 text-left text-[0.75rem] font-semibold text-dim">{weighted ? `Sets (${weightLabel(unit)} × reps)` : "Sets"}</th></tr>
                     </thead>
                     <tbody>
                       {(all ? sessions : sessions.slice(0, SHOWN)).map((p) => (
                         <tr key={p.workout_id}>
-                          <td>{formatDay(p.date, false)}</td>
-                          <td>{setsText(data.kind, p.set_list, unit)}</td>
+                          <td className="border-t border-border py-3 pr-2 pl-0 align-top whitespace-nowrap">{formatDay(p.date, false)}</td>
+                          <td className="border-t border-border py-3 pr-2 pl-0 align-top">{setsText(data.kind, p.set_list, unit)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
                 {!all && sessions.length > SHOWN && (
-                  <button className="btn" onClick={() => setAll(true)}>Show all {sessions.length} sessions</button>
+                  <button className={btn()} onClick={() => setAll(true)}>Show all {sessions.length} sessions</button>
                 )}
               </section>
             </>

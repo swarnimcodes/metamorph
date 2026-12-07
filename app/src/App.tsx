@@ -25,6 +25,7 @@ import { Stats } from "./screens/Stats";
 import { WorkoutDetail } from "./screens/WorkoutDetail";
 import { You } from "./screens/You";
 import { useAuth } from "./stores/auth";
+import { btn, screen } from "./lib/ui";
 
 export default function App() {
   const { status, error, init } = useAuth();
@@ -73,14 +74,14 @@ export default function App() {
   }, [status]);
 
   let content;
-  if (status === "loading") content = <main className="screen center"><p className="dim">Loading…</p></main>;
+  if (status === "loading") content = <main className={screen("center")}><p className="text-dim">Loading…</p></main>;
   else if (status === "unreachable")
     content = (
-      <main className="screen center">
-        <h1 className="brand">Metamorph</h1>
-        <p className="error" role="alert">{error ?? "Can't reach the server"}</p>
-        <button className="btn primary" onClick={() => void init()}>Try again</button>
-        <button className="btn quiet" onClick={() => useAuth.getState().logout()}>Log out</button>
+      <main className={screen("center")}>
+        <h1 className="text-[2.25rem]">Metamorph</h1>
+        <p className="text-danger" role="alert">{error ?? "Can't reach the server"}</p>
+        <button className={btn("primary")} onClick={() => void init()}>Try again</button>
+        <button className={btn("quiet")} onClick={() => useAuth.getState().logout()}>Log out</button>
       </main>
     );
   else if (status === "signed-out") content = <Login />;
@@ -120,9 +121,9 @@ export default function App() {
   return (
     <HintProvider delay={500}>
       {/* On wide screens the sidebar sits beside the content; below 900px CSS hides it and the tab bar shows. */}
-      <div className="shell">
+      <div className="lg:has-[>.sidebar]:grid lg:has-[>.sidebar]:grid-cols-[208px_minmax(0,1fr)]">
         {showTabs && <Sidebar current={tab} />}
-        <div className="shell-main">{content}</div>
+        <div className="lg:min-w-0">{content}</div>
       </div>
       {showTabs && <TabBar current={tab} />}
       <Toasts />

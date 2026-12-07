@@ -12,8 +12,11 @@ import { useAuth } from "../stores/auth";
 import { errMsg } from "../stores/auth";
 import { LineChart } from "./LineChart";
 import { Sheet } from "./Sheet";
+import { btn, card, cx, field, iconBtn } from "../lib/ui";
 
 const RECENT = 5;
+const BW_VAL = "text-[1.25rem] font-bold tabular-nums lg:text-[2rem]";
+const BW_LABEL = "text-[0.8125rem] text-dim";
 const RANGES = [
   { id: "3m", label: "3M", days: 91 },
   { id: "1y", label: "1Y", days: 365 },
@@ -44,38 +47,38 @@ export function BodyWeightCard() {
   const deltaText = delta === null ? null : `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${text(Math.abs(delta))}`;
 
   return (
-    <section className="card stack" aria-labelledby="bw-h">
-      <div className="bw-head">
+    <section className={cx(card, "flex flex-col gap-4 text-left")} aria-labelledby="bw-h">
+      <div className="flex items-center justify-between gap-3">
         <h2 id="bw-h">Body weight</h2>
-        <button className="btn" onClick={() => setOpen(true)}>Log weight</button>
+        <button className={btn()} onClick={() => setOpen(true)}>Log weight</button>
       </div>
 
       {loadError && !bodyWeights && (
-        <p className="error" role="alert">
-          {loadError} <button className="link" onClick={retry}>Retry</button>
+        <p className="text-danger" role="alert">
+          {loadError} <button className="min-h-11 cursor-pointer bg-transparent p-0 text-accent underline" onClick={retry}>Retry</button>
         </p>
       )}
-      {!bodyWeights && !loadError && <p className="dim">Loading…</p>}
-      {bodyWeights && !latest && <p className="dim">Log your weight now and then to see it next to your strength.</p>}
+      {!bodyWeights && !loadError && <p className="text-dim">Loading…</p>}
+      {bodyWeights && !latest && <p className="text-dim">Log your weight now and then to see it next to your strength.</p>}
 
       {bodyWeights && latest && (
         <>
-          <dl className="summary bw-summary">
-            <div><dd>{text(latest.weight_kg)}</dd><dt>Latest · {formatDay(latest.date, false)}</dt></div>
-            <div><dd>{avgKg === null ? "—" : text(avgKg)}</dd><dt>7-day average</dt></div>
-            <div><dd>{deltaText ?? "—"}</dd><dt>Last 30 days</dt></div>
+          <dl className="grid grid-cols-3 gap-2 lg:gap-6">
+            <div className="flex flex-col gap-0.5"><dd className={BW_VAL}>{text(latest.weight_kg)}</dd><dt className={BW_LABEL}>Latest · {formatDay(latest.date, false)}</dt></div>
+            <div className="flex flex-col gap-0.5"><dd className={BW_VAL}>{avgKg === null ? "—" : text(avgKg)}</dd><dt className={BW_LABEL}>7-day average</dt></div>
+            <div className="flex flex-col gap-0.5"><dd className={BW_VAL}>{deltaText ?? "—"}</dd><dt className={BW_LABEL}>Last 30 days</dt></div>
           </dl>
           <ToggleGroup
-            className="seg"
+            className="flex overflow-hidden rounded-field border border-border"
             value={[range.id]}
             onValueChange={(v) => v[0] && setRangeId(v[0] as typeof rangeId)}
             aria-label="Chart range"
           >
             {RANGES.map((r) => (
-              <Toggle key={r.id} value={r.id} className="seg-opt">{r.label}</Toggle>
+              <Toggle key={r.id} value={r.id} className="seg-opt min-h-11 flex-1 cursor-pointer border-border bg-transparent px-2 text-[0.875rem] font-semibold text-dim not-first:border-l hover:text-fg data-pressed:bg-surface-2 data-pressed:text-accent hover:data-pressed:text-fg focus-visible:outline-offset-[-3px] [transition:background-color_140ms,border-color_140ms,color_140ms,transform_90ms_var(--ease-app)]">{r.label}</Toggle>
             ))}
           </ToggleGroup>
-          {points.length === 0 && <p className="dim">No weigh-ins in this range.</p>}
+          {points.length === 0 && <p className="text-dim">No weigh-ins in this range.</p>}
           {points.length > 1 && (
             <LineChart
               key={range.id}
@@ -88,13 +91,13 @@ export function BodyWeightCard() {
               noun="weigh-in"
             />
           )}
-          <ul className="rows bw-recent" aria-label="Recent weigh-ins">
+          <ul className="divide-y divide-border px-4" aria-label="Recent weigh-ins">
             {[...bodyWeights].reverse().slice(0, RECENT).map((w) => (
-              <li key={w.date}>
-                <span>{formatDay(w.date)}</span>
-                <span className="bw-val">{text(w.weight_kg)}</span>
+              <li key={w.date} className="flex items-center gap-3">
+                <span className="flex-1 text-dim">{formatDay(w.date)}</span>
+                <span className="font-semibold tabular-nums">{text(w.weight_kg)}</span>
                 <button
-                  className="icon-btn"
+                  className={iconBtn}
                   aria-label={`Delete weigh-in of ${formatDay(w.date)}`}
                   onClick={() => deleteBodyWeight(w.date).catch((e) => toastError(`Couldn't delete: ${errMsg(e)}`))}
                 >
@@ -147,13 +150,13 @@ function LogSheet({
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()} title="Log weight">
       <form
-        className="stack"
+        className="flex flex-col gap-4 text-left"
         onSubmit={(e) => {
           e.preventDefault();
           if (valid && !busy) void save();
         }}
       >
-        <label className="field">
+        <label className={field}>
           Weight ({weightLabel(unit)})
           <input
             inputMode="decimal"
@@ -164,7 +167,7 @@ function LogSheet({
             enterKeyHint="done"
           />
         </label>
-        <label className="field">
+        <label className={field}>
           Date
           <input
             type="date"
@@ -177,9 +180,9 @@ function LogSheet({
             }}
           />
         </label>
-        {replaces && <p className="dim small">This replaces the weigh-in already logged for that day.</p>}
-        {error && <p className="error" role="alert">{error}</p>}
-        <button className="btn primary big" type="submit" disabled={!valid || busy}>
+        {replaces && <p className="text-[0.875rem] text-dim">This replaces the weigh-in already logged for that day.</p>}
+        {error && <p className="text-danger" role="alert">{error}</p>}
+        <button className={btn("primary", "big")} type="submit" disabled={!valid || busy}>
           {busy ? "Saving…" : "Save"}
         </button>
       </form>

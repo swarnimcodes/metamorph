@@ -10,6 +10,7 @@ import { toastError } from "../lib/toast";
 import { navigate, paths } from "../router";
 import { errMsg, useAuth } from "../stores/auth";
 import { SkeletonDetail } from "../components/Skeleton";
+import { btn, cx, screen } from "../lib/ui";
 
 /** A friend's workout, read-only: the same view as your own, plus a like. Their notes are never sent. */
 export function FriendWorkout({ id, workoutId }: { id: string; workoutId: string }) {
@@ -36,18 +37,18 @@ export function FriendWorkout({ id, workoutId }: { id: string; workoutId: string
   const back = () => (window.history.length > 1 ? window.history.back() : navigate(paths.person(id)));
 
   return (
-    <main className="screen medium">
-      <button className="btn quiet back" onClick={back}>‹ {person?.display_name ?? "Back"}</button>
-      {error && <p className="error" role="alert">{error}</p>}
+    <main className={screen("medium")}>
+      <button className={btn("quiet", "back")} onClick={back}>‹ {person?.display_name ?? "Back"}</button>
+      {error && <p className="text-danger" role="alert">{error}</p>}
       {!data && !error && <SkeletonDetail />}
       {data && (
         <>
           <WorkoutView w={data.workout} unit={unit} />
-          <div className="gym-actions">
-            <Toggle className="btn like-btn" pressed={data.liked} disabled={busy} onPressedChange={() => void toggleLike()}>
-              <span className="heart" aria-hidden="true">{data.liked ? "♥" : "♡"}</span> {data.liked ? "Liked" : "Like"}{data.likes > 0 && ` · ${data.likes}`}
+          <div className="flex flex-wrap items-center gap-3">
+            <Toggle className={cx(btn(), "group")} pressed={data.liked} disabled={busy} onPressedChange={() => void toggleLike()}>
+              <span className="inline-block group-aria-pressed:animate-[pop_340ms_var(--ease-app)] group-data-pressed:animate-[pop_340ms_var(--ease-app)]" aria-hidden="true">{data.liked ? "♥" : "♡"}</span> {data.liked ? "Liked" : "Like"}{data.likes > 0 && ` · ${data.likes}`}
             </Toggle>
-            <button className="btn quiet" onClick={() => setReporting(true)}>Report</button>
+            <button className={btn("quiet")} onClick={() => setReporting(true)}>Report</button>
           </div>
           <ReportSheet open={reporting} onOpenChange={setReporting} userId={id} workoutId={workoutId} title="Report this workout" />
         </>
