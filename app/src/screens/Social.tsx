@@ -1,3 +1,4 @@
+import { Hint } from "../components/Hint";
 import { Collapsible } from "@base-ui/react/collapsible";
 import { Tabs } from "@base-ui/react/tabs";
 import { useEffect, useState } from "react";
@@ -155,7 +156,9 @@ function GymsSection() {
         </div>
         <label className="field">
           <span className="sr-only">Search gyms</span>
-          <input type="search" data-shortcut="/" title="Search (/)" placeholder="Search by name, area or city" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+          <Hint label="Search (/)">
+            <input type="search" data-shortcut="/" aria-keyshortcuts="/" placeholder="Search by name, area or city" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+          </Hint>
         </label>
 
         {showMine && (

@@ -1,3 +1,4 @@
+import { Hint } from "../components/Hint";
 import { useMemo, useState } from "react";
 import { api } from "../api/client";
 import { workoutChanged } from "../lib/invalidate";
@@ -60,16 +61,20 @@ export function Home() {
   const months = groupByMonth(finished);
 
   const startButton = unfinished ? (
-    <button className="btn primary resume" data-shortcut="n" title="Resume (n)" onClick={() => navigate(paths.workout(unfinished.id))}>
-      <span>Resume workout</span>
-      <span className="resume-sub">{formatElapsed(unfinished.started_at, now)}</span>
-    </button>
+    <Hint label="Resume (n)">
+      <button className="btn primary resume" data-shortcut="n" onClick={() => navigate(paths.workout(unfinished.id))}>
+        <span>Resume workout</span>
+        <span className="resume-sub">{formatElapsed(unfinished.started_at, now)}</span>
+      </button>
+    </Hint>
   ) : plan && plan.program.days.length > 0 ? (
     <StartDayButton plan={plan} starter={starter} disabled={starting || pending} />
   ) : (
-    <button className="btn primary" data-shortcut="n" title="Start workout (n)" onClick={start} disabled={starting || pending}>
-      {starting ? "Starting…" : "Start workout"}
-    </button>
+    <Hint label="Start workout (n)">
+      <button className="btn primary" data-shortcut="n" onClick={start} disabled={starting || pending}>
+        {starting ? "Starting…" : "Start workout"}
+      </button>
+    </Hint>
   );
 
   return (

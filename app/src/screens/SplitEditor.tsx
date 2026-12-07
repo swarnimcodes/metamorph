@@ -1,3 +1,4 @@
+import { Menu } from "@base-ui/react/menu";
 import { useEffect, useState, type FormEvent } from "react";
 import type { ProgramExercise } from "../api/types";
 import { ExercisePicker } from "../components/ExercisePicker";
@@ -23,7 +24,6 @@ export function SplitEditor({ id }: { id: string }) {
 
   const [madeFrom, setMadeFrom] = useState(() => takeMadeFrom(id));
   const [dayId, setDayId] = useState<string | null>(null);
-  const [exerciseMenu, setExerciseMenu] = useState<string | null>(null);
   const [targetsFor, setTargetsFor] = useState<string | null>(null);
   const [dayMenu, setDayMenu] = useState<string | null>(null);
   const [pickingFor, setPickingFor] = useState<string | null>(null);
@@ -60,7 +60,6 @@ export function SplitEditor({ id }: { id: string }) {
   }
 
   const exercises = program.days.flatMap((d) => d.exercises);
-  const menuExercise = exercises.find((e) => e.id === exerciseMenu) ?? null;
   const targetsExercise = exercises.find((e) => e.id === targetsFor) ?? null;
   const menuDay = program.days.find((d) => d.id === dayMenu) ?? null;
   const layout = layoutOf(program);
@@ -108,7 +107,19 @@ export function SplitEditor({ id }: { id: string }) {
         mode={board ? "board" : "carousel"}
         dayId={dayId}
         onSelectDay={setDayId}
-        onExerciseMenu={setExerciseMenu}
+        renderExerciseMenu={(e) => (
+          <ExerciseMenu
+            exercise={e}
+            days={program.days.map((d) => ({ id: d.id, name: d.name, count: d.exercises.length }))}
+            currentDay={program.days.find((d) => d.exercises.some((x) => x.id === e.id))?.id ?? null}
+            first={program.days.some((d) => d.exercises[0]?.id === e.id)}
+            last={program.days.some((d) => d.exercises[d.exercises.length - 1]?.id === e.id)}
+            onShift={(delta) => void actions.arrange(shiftExercise(layout, e.id, delta))}
+            onMove={(day) => void actions.arrange(moveExercise(layout, e.id, day, Number.MAX_SAFE_INTEGER))}
+            onEdit={() => setTargetsFor(e.id)}
+            onRemove={() => void actions.removeExercise(e.id)}
+          />
+        )}
         onDayMenu={setDayMenu}
         onAddExercise={setPickingFor}
         onAddDay={() => void addDay()}
@@ -120,31 +131,6 @@ export function SplitEditor({ id }: { id: string }) {
         onOpenChange={(o) => !o && setPickingFor(null)}
         onPick={(ex, tagIds) => actions.addExercise(pickingFor!, ex.id, tagIds)}
       />
-
-      <Sheet open={menuExercise !== null} onOpenChange={(o) => !o && setExerciseMenu(null)} title={menuExercise?.exercise_name ?? ""}>
-        {menuExercise && (
-          <ExerciseMenu
-            exercise={menuExercise}
-            days={program.days.map((d) => ({ id: d.id, name: d.name, count: d.exercises.length }))}
-            currentDay={program.days.find((d) => d.exercises.some((e) => e.id === menuExercise.id))?.id ?? null}
-            first={program.days.some((d) => d.exercises[0]?.id === menuExercise.id)}
-            last={program.days.some((d) => d.exercises[d.exercises.length - 1]?.id === menuExercise.id)}
-            onShift={(delta) => void actions.arrange(shiftExercise(layout, menuExercise.id, delta))}
-            onMove={(day) => {
-              void actions.arrange(moveExercise(layout, menuExercise.id, day, Number.MAX_SAFE_INTEGER));
-              setExerciseMenu(null);
-            }}
-            onEdit={() => {
-              setTargetsFor(menuExercise.id);
-              setExerciseMenu(null);
-            }}
-            onRemove={() => {
-              void actions.removeExercise(menuExercise.id);
-              setExerciseMenu(null);
-            }}
-          />
-        )}
-      </Sheet>
 
       <Sheet open={targetsExercise !== null} onOpenChange={(o) => !o && setTargetsFor(null)} title={targetsExercise ? `${targetsExercise.exercise_name}: sets and reps` : ""}>
         {targetsExercise && (
@@ -231,26 +217,43 @@ function ExerciseMenu({
 }) {
   const target = targetText(exercise);
   return (
-    <div className="stack">
-      <div className="split-menu-pair">
-        <button className="btn" disabled={first} onClick={() => onShift(-1)}>↑ Move up</button>
-        <button className="btn" disabled={last} onClick={() => onShift(1)}>↓ Move down</button>
-      </div>
-      <button className="btn split-menu-row" onClick={onEdit}>
-        <span>Edit sets and reps</span>
-        <span className="dim small">{target || "Not set"}</span>
-      </button>
-      <h3 className="group-title">Move to day</h3>
-      <div className="stack-sm">
-        {days.map((d) => (
-          <button key={d.id} className={d.id === currentDay ? "btn split-menu-row on" : "btn split-menu-row"} disabled={d.id === currentDay} onClick={() => onMove(d.id)}>
-            <span>{d.name}</span>
-            <span className="dim small">{d.id === currentDay ? "Here" : `${d.count} ${d.count === 1 ? "exercise" : "exercises"}`}</span>
-          </button>
-        ))}
-      </div>
-      <button className="btn quiet danger-text" onClick={onRemove}>Remove from this day</button>
-    </div>
+    <Menu.Root>
+      <Menu.Trigger className="icon-btn" aria-label={`${exercise.exercise_name}: options`}>
+        <span aria-hidden>⋮</span>
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner className="menu-positioner" align="end" sideOffset={6}>
+          <Menu.Popup className="menu-popup">
+            <Menu.Item className="menu-item" disabled={first} onClick={() => onShift(-1)}>↑ Move up</Menu.Item>
+            <Menu.Item className="menu-item" disabled={last} onClick={() => onShift(1)}>↓ Move down</Menu.Item>
+            <Menu.Item className="menu-item" onClick={onEdit}>
+              <span>Edit sets and reps</span>
+              <span className="dim small">{target || "Not set"}</span>
+            </Menu.Item>
+            <Menu.SubmenuRoot>
+              <Menu.SubmenuTrigger className="menu-item">
+                <span>Move to day</span>
+                <span aria-hidden>›</span>
+              </Menu.SubmenuTrigger>
+              <Menu.Portal>
+                <Menu.Positioner className="menu-positioner" sideOffset={4}>
+                  <Menu.Popup className="menu-popup">
+                    {days.map((d) => (
+                      <Menu.Item key={d.id} className="menu-item" disabled={d.id === currentDay} onClick={() => onMove(d.id)}>
+                        <span>{d.name}</span>
+                        <span className="dim small">{d.id === currentDay ? "Here" : `${d.count} ${d.count === 1 ? "exercise" : "exercises"}`}</span>
+                      </Menu.Item>
+                    ))}
+                  </Menu.Popup>
+                </Menu.Positioner>
+              </Menu.Portal>
+            </Menu.SubmenuRoot>
+            <Menu.Separator className="menu-sep" />
+            <Menu.Item className="menu-item danger-text" onClick={onRemove}>Remove from this day</Menu.Item>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }
 

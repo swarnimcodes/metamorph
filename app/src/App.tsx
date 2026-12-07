@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { TabBar, type Tab } from "./components/TabBar";
+import { HintProvider } from "./components/Hint";
 import { Toasts } from "./components/Toasts";
 import { shortcutFor } from "./lib/shortcuts";
 import { navigate, parseRoute, paths, tabOf, useOrigin, useRoute } from "./router";
@@ -117,7 +118,7 @@ export default function App() {
         : tabOf(route);
 
   return (
-    <>
+    <HintProvider delay={500}>
       {/* On wide screens the sidebar sits beside the content; below 900px CSS hides it and the tab bar shows. */}
       <div className="shell">
         {showTabs && <Sidebar current={tab} />}
@@ -125,6 +126,6 @@ export default function App() {
       </div>
       {showTabs && <TabBar current={tab} />}
       <Toasts />
-    </>
+    </HintProvider>
   );
 }

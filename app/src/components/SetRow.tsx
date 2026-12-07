@@ -2,8 +2,10 @@ import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { memo, useState } from "react";
 import type { ExerciseKind, SetInput, SetType, UnitSystem, WorkoutSet } from "../api/types";
+import { MAX_DISTANCE_M, MAX_REPS, MAX_WEIGHT, WEIGHT_STEP } from "../lib/numeric";
 import { displayToKg, kgToDisplay, weightLabel } from "../lib/units";
 import { useWorkout } from "../stores/workout";
+import { DurationField } from "./DurationField";
 import { NumField } from "./NumField";
 import { Sheet } from "./Sheet";
 
@@ -29,9 +31,9 @@ export function setColumns(kind: ExerciseKind, unit: UnitSystem): { label: strin
     case "assisted_reps":
       return [{ label: "reps", grow: 2 }, { label: `assist ${weightLabel(unit)}`, grow: 3 }];
     case "duration":
-      return [{ label: "seconds", grow: 1 }];
+      return [{ label: "min:sec", grow: 1 }];
     case "distance":
-      return [{ label: "metres", grow: 3 }, { label: "seconds", grow: 2 }];
+      return [{ label: "metres", grow: 3 }, { label: "min:sec", grow: 2 }];
   }
 }
 
@@ -72,18 +74,21 @@ export const SetRow = memo(function SetRow({ weId, set, index, kind, unit }: Pro
       key="w"
       label={`Set ${n} ${WEIGHT_NAME[kind]} (${weightLabel(unit)})`}
       grow={3}
+      max={MAX_WEIGHT[unit]}
+      step={WEIGHT_STEP[unit]}
+      steppers
       value={kgToDisplay(set.weight_kg, unit)}
       onCommit={(v) => save({ weight_kg: displayToKg(v, unit) })}
     />
   );
   const reps = (
-    <NumField key="r" label={`Set ${n} reps`} grow={2} integer value={set.reps} onCommit={(v) => save({ reps: v })} />
+    <NumField key="r" label={`Set ${n} reps`} grow={2} integer max={MAX_REPS} value={set.reps} onCommit={(v) => save({ reps: v })} />
   );
   const dur = (
-    <NumField key="d" label={`Set ${n} duration (seconds)`} grow={kind === "duration" ? 1 : 2} integer value={set.duration_s} onCommit={(v) => save({ duration_s: v })} />
+    <DurationField key="d" label={`Set ${n} duration (minutes and seconds)`} grow={kind === "duration" ? 1 : 2} value={set.duration_s} onCommit={(v) => save({ duration_s: v })} />
   );
   const dist = (
-    <NumField key="m" label={`Set ${n} distance (metres)`} grow={3} value={set.distance_m === null ? null : Number(set.distance_m)} onCommit={(v) => save({ distance_m: v })} />
+    <NumField key="m" label={`Set ${n} distance (metres)`} grow={3} max={MAX_DISTANCE_M} step={100} steppers value={set.distance_m === null ? null : Number(set.distance_m)} onCommit={(v) => save({ distance_m: v })} />
   );
   const fields = {
     weight_reps: [w, reps],

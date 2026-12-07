@@ -10,6 +10,7 @@ import { deviceTimeZone } from "../lib/timezone";
 import { toastError } from "../lib/toast";
 import { navigate, paths } from "../router";
 import { errMsg } from "../stores/auth";
+import { Hint } from "./Hint";
 import { Sheet } from "./Sheet";
 
 function exerciseLine(e: ProgramDay["exercises"][number]): string {
@@ -51,10 +52,12 @@ export function StartDayButton({ plan, starter, disabled }: { plan: ActivePlan; 
   const day = nextDayOf(plan);
   if (!day) return null;
   return (
-    <button className="btn primary resume" data-shortcut="n" title={`Start ${day.name} (n)`} onClick={() => void starter.start(day)} disabled={disabled || starter.starting !== null}>
-      <span>{starter.starting === day.id ? "Starting…" : `Start ${day.name}`}</span>
-      <span className="resume-sub">Up next · {preview(day)}</span>
-    </button>
+    <Hint label={`Start ${day.name} (n)`}>
+      <button className="btn primary resume" data-shortcut="n" onClick={() => void starter.start(day)} disabled={disabled || starter.starting !== null}>
+        <span>{starter.starting === day.id ? "Starting…" : `Start ${day.name}`}</span>
+        <span className="resume-sub">Up next · {preview(day)}</span>
+      </button>
+    </Hint>
   );
 }
 

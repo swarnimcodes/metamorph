@@ -1,5 +1,6 @@
 import { Toggle } from "@base-ui/react/toggle";
 import { Collapsible } from "@base-ui/react/collapsible";
+import { Switch } from "@base-ui/react/switch";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { useState } from "react";
 import { Avatar } from "../components/Avatar";
@@ -90,21 +91,20 @@ export function You() {
       {hapticsAvailable() && (
         <section className="card stack" aria-label="Feedback">
           <h2>Haptic feedback</h2>
-          <ToggleGroup
-            className="type-group"
-            value={[buzz ? "on" : "off"]}
-            onValueChange={(v) => {
-              if (!v[0]) return;
-              const on = v[0] === "on";
-              setBuzz(on);
-              setHapticsEnabled(on);
-              if (on) haptic("tap");
-            }}
-            aria-label="Haptic feedback"
-          >
-            <Toggle value="on" className="type-opt">On</Toggle>
-            <Toggle value="off" className="type-opt">Off</Toggle>
-          </ToggleGroup>
+          <label className="switch-row">
+            <span>Buzz on actions</span>
+            <Switch.Root
+              className="switch"
+              checked={buzz}
+              onCheckedChange={(on) => {
+                setBuzz(on);
+                setHapticsEnabled(on);
+                if (on) haptic("tap");
+              }}
+            >
+              <Switch.Thumb className="switch-thumb" />
+            </Switch.Root>
+          </label>
           <p className="dim small">A short buzz when you add a set, finish a workout or like something.</p>
         </section>
       )}

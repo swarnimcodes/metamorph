@@ -23,7 +23,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Program, ProgramDay, ProgramExercise, ProgramLayout } from "../api/types";
 import { haptic } from "../lib/haptics";
 import { applyLayout, dayOf, layoutOf, moveDay, moveExercise, sameLayout, targetText } from "../lib/split";
@@ -43,7 +43,8 @@ interface Props {
   /** The day in front in the carousel (and lit in the tabs above it). */
   dayId: string | null;
   onSelectDay: (id: string) => void;
-  onExerciseMenu: (exerciseId: string) => void;
+  /** The options menu for one exercise: a button that opens a list of what can be done with it. */
+  renderExerciseMenu: (exercise: ProgramExercise) => ReactNode;
   onDayMenu: (dayId: string) => void;
   onAddExercise: (dayId: string) => void;
   onAddDay: () => void;
@@ -81,7 +82,7 @@ const SLIDE = { duration: 170, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" };
  * arrangement is a draft here; the finished one goes up in one piece. Dragging starts from the handle only, so
  * scrolling a phone's list never grabs a card.
  */
-export function SplitArranger({ program, mode, dayId, onSelectDay, onExerciseMenu, onDayMenu, onAddExercise, onAddDay, onArrange }: Props) {
+export function SplitArranger({ program, mode, dayId, onSelectDay, renderExerciseMenu, onDayMenu, onAddExercise, onAddDay, onArrange }: Props) {
   const [draft, setDraft] = useState<ProgramLayout | null>(null);
   const [active, setActive] = useState<Active | null>(null);
   // What the drag was last over, so a tick is felt once per new place and not on every move.
@@ -245,7 +246,7 @@ export function SplitArranger({ program, mode, dayId, onSelectDay, onExerciseMen
         <SortableContext items={view.days.map((d) => DAY + d.id)} strategy={horizontalListSortingStrategy}>
           <div className="split-board">
             {view.days.map((d) => (
-              <DayColumn key={d.id} day={d} mode={mode} receiving={sourceDay !== null && sourceDay !== d.id} onDayMenu={onDayMenu} onExerciseMenu={onExerciseMenu} onAddExercise={onAddExercise} />
+              <DayColumn key={d.id} day={d} mode={mode} receiving={sourceDay !== null && sourceDay !== d.id} onDayMenu={onDayMenu} renderExerciseMenu={renderExerciseMenu} onAddExercise={onAddExercise} />
             ))}
             <button className="split-add-day" onClick={onAddDay}>＋ Add day</button>
           </div>
@@ -253,7 +254,7 @@ export function SplitArranger({ program, mode, dayId, onSelectDay, onExerciseMen
       ) : (
         <div className="split-carousel" ref={carouselRef} onScroll={onCarouselScroll}>
           {view.days.map((d) => (
-            <DayColumn key={d.id} day={d} mode={mode} focused={d.id === dayId} receiving={sourceDay !== null && sourceDay !== d.id} onDayMenu={onDayMenu} onExerciseMenu={onExerciseMenu} onAddExercise={onAddExercise} />
+            <DayColumn key={d.id} day={d} mode={mode} focused={d.id === dayId} receiving={sourceDay !== null && sourceDay !== d.id} onDayMenu={onDayMenu} renderExerciseMenu={renderExerciseMenu} onAddExercise={onAddExercise} />
           ))}
         </div>
       )}
@@ -270,7 +271,7 @@ export function SplitArranger({ program, mode, dayId, onSelectDay, onExerciseMen
 }
 
 function DayColumn({
-  day, mode, focused, receiving, onDayMenu, onExerciseMenu, onAddExercise,
+  day, mode, focused, receiving, onDayMenu, renderExerciseMenu, onAddExercise,
 }: {
   day: ProgramDay;
   mode: "board" | "carousel";
@@ -278,7 +279,7 @@ function DayColumn({
   /** An exercise from another day is being dragged: this day is a place it could go. */
   receiving: boolean;
   onDayMenu: (id: string) => void;
-  onExerciseMenu: (id: string) => void;
+  renderExerciseMenu: (exercise: ProgramExercise) => ReactNode;
   onAddExercise: (dayId: string) => void;
 }) {
   const board = mode === "board";
@@ -315,7 +316,7 @@ function DayColumn({
       <div ref={zone.setNodeRef} className="split-zone">
         <SortableContext items={day.exercises.map((e) => e.id)} strategy={verticalListSortingStrategy}>
           {day.exercises.map((e) => (
-            <SortableExercise key={e.id} exercise={e} dayId={day.id} onMenu={() => onExerciseMenu(e.id)} />
+            <SortableExercise key={e.id} exercise={e} dayId={day.id} menu={renderExerciseMenu(e)} />
           ))}
         </SortableContext>
         {day.exercises.length === 0 && <p className="dim small split-empty">Nothing here yet. Drag an exercise in or add one.</p>}
@@ -325,21 +326,21 @@ function DayColumn({
   );
 }
 
-function SortableExercise({ exercise, dayId, onMenu }: { exercise: ProgramExercise; dayId: string; onMenu: () => void }) {
+function SortableExercise({ exercise, dayId, menu }: { exercise: ProgramExercise; dayId: string; menu: ReactNode }) {
   const s = useSortable({ id: exercise.id, data: { type: "exercise", dayId }, transition: SLIDE });
   const style: CSSProperties = { transform: CSS.Translate.toString(s.transform), transition: s.transition };
   return (
     <div ref={s.setNodeRef} style={style} className={s.isDragging ? "split-ex-wrap ghost" : "split-ex-wrap"}>
-      <ExerciseCard exercise={exercise} onMenu={onMenu} grip={{ ref: s.setActivatorNodeRef, props: { ...s.attributes, ...s.listeners } }} />
+      <ExerciseCard exercise={exercise} menu={menu} grip={{ ref: s.setActivatorNodeRef, props: { ...s.attributes, ...s.listeners } }} />
     </div>
   );
 }
 
 function ExerciseCard({
-  exercise, onMenu, grip, lifted,
+  exercise, menu, grip, lifted,
 }: {
   exercise: ProgramExercise;
-  onMenu?: () => void;
+  menu?: ReactNode;
   grip?: { ref: (el: HTMLElement | null) => void; props: Record<string, unknown> };
   lifted?: boolean;
 }) {
@@ -358,11 +359,7 @@ function ExerciseCard({
         )}
         {target && <span className="dim small split-target">{target}</span>}
       </div>
-      {onMenu && (
-        <button className="icon-btn" aria-label={`${exercise.exercise_name}: options`} onClick={onMenu}>
-          <span aria-hidden>⋮</span>
-        </button>
-      )}
+      {menu}
     </div>
   );
 }

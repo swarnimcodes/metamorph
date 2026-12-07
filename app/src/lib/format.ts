@@ -1,3 +1,4 @@
+import { formatDuration as formatSetTime } from "./duration";
 import type { WorkoutSet } from "../api/types";
 import { deviceTimeZone, sameClock } from "./timezone";
 
@@ -61,7 +62,7 @@ export function formatSet(s: WorkoutSet, unit: UnitSystem, kind?: ExerciseKind):
   else if (w) parts.push(w);
   else if (s.reps !== null) parts.push(plural(s.reps, "rep"));
   if (s.distance_m !== null) parts.push(`${Number(s.distance_m)} m`);
-  if (s.duration_s !== null) parts.push(`${s.duration_s} s`);
+  if (s.duration_s !== null) parts.push(s.duration_s >= 60 ? formatSetTime(s.duration_s) : `${s.duration_s} s`);
   if (s.rir !== null) parts.push(`RIR ${s.rir >= 5 ? "5+" : s.rir}`);
   return parts.join(" · ");
 }

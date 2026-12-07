@@ -19,7 +19,6 @@ export function Sidebar({ current }: { current: Tab | null }) {
               href={t.href}
               className="sidebar-tab"
               aria-current={t.id === current ? "page" : undefined}
-              title={`${t.label} (${i + 1})`}
             >
               {t.glyph}
               <span className="sidebar-label">{t.label}</span>
