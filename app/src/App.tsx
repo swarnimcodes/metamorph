@@ -23,6 +23,7 @@ import { SplitTemplates } from "./screens/SplitTemplates";
 import { AdminTemplates } from "./screens/AdminTemplates";
 import { Stats } from "./screens/Stats";
 import { WorkoutDetail } from "./screens/WorkoutDetail";
+import { WorkoutHistory } from "./screens/WorkoutHistory";
 import { You } from "./screens/You";
 import { useAuth } from "./stores/auth";
 import { btn, screen } from "./lib/ui";
@@ -87,6 +88,7 @@ export default function App() {
   else if (status === "signed-out") content = <Login />;
   else if (route.name === "workout") content = <ActiveWorkout id={route.id} />;
   else if (route.name === "editWorkout") content = <ActiveWorkout id={route.id} edit />;
+  else if (route.name === "history") content = <WorkoutHistory />;
   else if (route.name === "detail") content = <WorkoutDetail id={route.id} />;
   else if (route.name === "stats") content = <Stats />;
   else if (route.name === "exercise") content = <ExerciseProgress id={route.id} variant={route.variant} from={route.from} />;

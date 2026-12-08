@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 export type Route =
   | { name: "home" }
   | { name: "workout"; id: string }
+  | { name: "history" }
   | { name: "detail"; id: string }
   | { name: "editWorkout"; id: string }
   | { name: "you" }
@@ -53,6 +54,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === "workout" && parts[1]) return { name: "workout", id: parts[1] };
   if (parts[0] === "history" && parts[1] && parts[2] === "edit") return { name: "editWorkout", id: parts[1] };
   if (parts[0] === "history" && parts[1]) return { name: "detail", id: parts[1] };
+  if (parts[0] === "history") return { name: "history" };
   if (parts[0] === "people" && parts[1] && parts[2] === "workouts" && parts[3]) return { name: "friendWorkout", id: parts[1], workoutId: parts[3] };
   if (parts[0] === "people" && parts[1]) return { name: "person", id: parts[1] };
   if (parts[0] === "notifications") return { name: "notifications" };
@@ -71,6 +73,7 @@ export type Tab = "train" | "progress" | "social" | "you";
 export function tabOf(route: Route): Tab | null {
   switch (route.name) {
     case "home":
+    case "history":
     case "detail":
     case "editWorkout":
     case "workout":
@@ -101,6 +104,8 @@ export function backLabel(route: Route): string {
     case "home":
     case "workout":
       return "Train";
+    case "history":
+      return "Workout history";
     case "detail":
     case "editWorkout":
     case "friendWorkout":
@@ -191,6 +196,10 @@ export function useOrigin(): Origin | null {
   return useSyncExternalStore(subscribe, () => origin);
 }
 
+export function wasOpenedFrom(path: string): boolean {
+  return cameFrom(trail, path);
+}
+
 function subscribe(cb: () => void): () => void {
   window.addEventListener("hashchange", cb);
   return () => window.removeEventListener("hashchange", cb);
@@ -271,6 +280,7 @@ export function installLinkTransitions(): void {
 
 export const paths = {
   home: "/",
+  history: "/history",
   you: "/you",
   social: "/social",
   stats: "/stats",

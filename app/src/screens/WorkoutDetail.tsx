@@ -5,7 +5,7 @@ import { WorkoutView } from "../components/WorkoutView";
 import { workoutChanged } from "../lib/invalidate";
 import { useWorkoutDetail } from "../lib/queries";
 import { toastError } from "../lib/toast";
-import { navigate, paths } from "../router";
+import { leaveTo, navigate, paths, wasOpenedFrom } from "../router";
 import { errMsg, useAuth } from "../stores/auth";
 import { SkeletonDetail } from "../components/Skeleton";
 import { btn, screen } from "../lib/ui";
@@ -15,13 +15,15 @@ export function WorkoutDetail({ id }: { id: string }) {
   const { workout: w, error } = useWorkoutDetail(id);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const fromTrain = wasOpenedFrom(paths.home);
+  const back = fromTrain ? paths.home : paths.history;
 
   async function remove() {
     setBusy(true);
     try {
       await api.deleteWorkout(id);
       void workoutChanged();
-      navigate(paths.home);
+      leaveTo(back);
     } catch (e) {
       toastError(`Couldn't delete workout: ${errMsg(e)}`);
       setBusy(false);
@@ -32,7 +34,7 @@ export function WorkoutDetail({ id }: { id: string }) {
 
   return (
     <main className={screen("medium")}>
-      <button className={btn("quiet", "back")} onClick={() => navigate(paths.home)}>‹ Train</button>
+      <button className={btn("quiet", "back")} onClick={() => leaveTo(back)}>‹ {fromTrain ? "Train" : "Workout history"}</button>
       {error && <p className="text-danger" role="alert">{error}</p>}
       {!w && !error && <SkeletonDetail />}
       {w && (

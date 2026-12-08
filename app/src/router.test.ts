@@ -74,6 +74,11 @@ describe("where a gym or person screen was opened from", () => {
     expect(nextOrigin(at(paths.social), at(paths.stats), null)).toBeNull();
   });
   it("knows each screen's tab and name", () => {
+    expect(at(paths.history)).toEqual({ name: "history" });
+    expect(at(paths.detail(WORKOUT))).toEqual({ name: "detail", id: WORKOUT });
+    expect(at(paths.editWorkout(WORKOUT))).toEqual({ name: "editWorkout", id: WORKOUT });
+    expect(tabOf(at(paths.history))).toBe("train");
+    expect(backLabel(at(paths.history))).toBe("Workout history");
     expect(tabOf(at(paths.detail(WORKOUT)))).toBe("train");
     expect(tabOf(at(paths.exercise(EXERCISE, null)))).toBe("progress");
     expect(tabOf(at(paths.gym("g1")))).toBeNull();

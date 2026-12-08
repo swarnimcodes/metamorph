@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { card, cx } from "../lib/ui";
 
 /** One grey block that shimmers. Sized by its props so the real content replaces it without the page jumping. */
-export function Skeleton({ w = "100%", h = 14, round = false }: { w?: number | string; h?: number; round?: boolean }) {
-  return <span className="block animate-[shimmer_1.6s_linear_infinite] rounded-md bg-[length:200%_100%] bg-[linear-gradient(90deg,var(--color-surface-2)_25%,color-mix(in_srgb,var(--color-fg)_9%,var(--color-surface-2))_50%,var(--color-surface-2)_75%)]" style={{ width: w, height: h, borderRadius: round ? "50%" : undefined }} aria-hidden="true" />;
+export function Skeleton({ w = "100%", h = 14 }: { w?: number | string; h?: number }) {
+  return <span className="block animate-[shimmer_1.6s_linear_infinite] bg-[length:200%_100%] bg-[linear-gradient(90deg,var(--color-surface-2)_25%,color-mix(in_srgb,var(--color-fg)_9%,var(--color-surface-2))_50%,var(--color-surface-2)_75%)]" style={{ width: w, height: h }} aria-hidden="true" />;
 }
 
 /** Wraps skeletons so a screen reader hears "Loading" once instead of nothing. */
@@ -45,7 +45,7 @@ export function SkeletonPeople({ count = 3 }: { count?: number }) {
         {Array.from({ length: count }, (_, i) => (
           <li key={i} className="flex list-none items-center justify-between gap-3 py-3 animate-[fade-in_200ms_ease-out]">
             <span className="flex min-w-0 flex-1 cursor-default items-center gap-3 border-0 bg-transparent p-0 text-left">
-              <Skeleton w={40} h={40} round />
+              <Skeleton w={40} h={40} />
               <span className="flex min-w-0 flex-col gap-2 [&>*]:truncate">
                 <Skeleton w={i % 2 ? 110 : 140} h={15} />
                 <Skeleton w={80} h={12} />
@@ -100,7 +100,7 @@ export function SkeletonProfile() {
     <Loading label="Loading profile">
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-4" aria-hidden="true">
-          <Skeleton w={72} h={72} round />
+          <Skeleton w={72} h={72} />
           <div className="flex flex-col gap-1">
             <Skeleton w={170} h={26} />
             <Skeleton w={100} h={14} />

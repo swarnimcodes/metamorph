@@ -136,9 +136,9 @@ export function LineChart({ points, zeroBased, formatTick, formatValue, tickUnit
           {n > 1 && <path className="stroke-accent stroke-2 [stroke-linecap:round] [stroke-linejoin:round]" d={path} fill="none" />}
           {sel !== null && <line className="stroke-dim stroke-1" x1={xs[sel]} x2={xs[sel]} y1={M.top - 6} y2={innerBottom} />}
           {points.map((p, i) =>
-            showDots || i === best || i === last ? <circle key={i} className="fill-accent stroke-surface stroke-2" cx={xs[i]} cy={sy(p.value)} r={3.5} /> : null,
+            showDots || i === best || i === last ? <rect key={i} className="fill-accent stroke-surface stroke-2" x={xs[i] - 3.5} y={sy(p.value) - 3.5} width={7} height={7} /> : null,
           )}
-          {showBest && bp && <circle className="stroke-fg [stroke-width:1.5]" cx={xs[best]} cy={sy(bp.value)} r={7} fill="none" />}
+          {showBest && bp && <rect className="stroke-fg [stroke-width:1.5]" x={xs[best] - 7} y={sy(bp.value) - 7} width={14} height={14} fill="none" />}
           {showBest && bp && (
             <text className="fill-fg text-[12px] font-semibold" {...(() => { const l = labelProps(best, bestAbove); return { x: l.x, y: l.y, textAnchor: l.anchor }; })()}>
               {`Best ${text(bp)}`}
@@ -149,7 +149,7 @@ export function LineChart({ points, zeroBased, formatTick, formatValue, tickUnit
               {text(points[last])}
             </text>
           )}
-          {sel !== null && <circle className="fill-accent stroke-fg stroke-2" cx={xs[sel]} cy={sy(points[sel].value)} r={5} />}
+          {sel !== null && <rect className="fill-accent stroke-fg stroke-2" x={xs[sel] - 5} y={sy(points[sel].value) - 5} width={10} height={10} />}
         </svg>
       </div>
       <p className="min-h-[1.4em] text-[0.875rem]" aria-live="polite">

@@ -4,15 +4,14 @@ import { useMemo, useState } from "react";
 import { changeOver, sinceDays, todayIn, trailingAverage } from "../lib/bodyweight";
 import { formatDay } from "../lib/format";
 import { formatTick, formatValue } from "../lib/progress";
-import { deleteBodyWeight, logBodyWeight, useBodyWeights } from "../lib/queries";
+import { deleteBodyWeight, useBodyWeights } from "../lib/queries";
 import { deviceTimeZone } from "../lib/timezone";
 import { toastError } from "../lib/toast";
-import { displayToKg, kgToDisplay, weightLabel } from "../lib/units";
-import { useAuth } from "../stores/auth";
-import { errMsg } from "../stores/auth";
+import { kgToDisplay, weightLabel } from "../lib/units";
+import { errMsg, useAuth } from "../stores/auth";
 import { LineChart } from "./LineChart";
-import { Sheet } from "./Sheet";
-import { btn, card, cx, field, iconBtn } from "../lib/ui";
+import { LogWeightSheet } from "./LogWeightSheet";
+import { btn, card, cx, iconBtn } from "../lib/ui";
 
 const RECENT = 5;
 const BW_VAL = "text-[1.25rem] font-bold tabular-nums lg:text-[2rem]";
@@ -109,83 +108,7 @@ export function BodyWeightCard() {
         </>
       )}
 
-      {open && <LogSheet today={today} unit={unit} existing={bodyWeights ?? []} onClose={() => setOpen(false)} />}
+      {open && <LogWeightSheet onClose={() => setOpen(false)} />}
     </section>
-  );
-}
-
-function LogSheet({
-  today, unit, existing, onClose,
-}: {
-  today: string;
-  unit: "metric" | "imperial";
-  existing: { date: string; weight_kg: number }[];
-  onClose: () => void;
-}) {
-  const [date, setDate] = useState(today);
-  const prefill = (d: string) => {
-    const e = existing.find((w) => w.date === d) ?? (d === today ? existing.at(-1) : undefined);
-    return e ? String(kgToDisplay(e.weight_kg, unit)) : "";
-  };
-  const [value, setValue] = useState(prefill(today));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const n = Number(value.replace(",", "."));
-  const valid = value.trim() !== "" && Number.isFinite(n) && n > 0 && n < (unit === "imperial" ? 1100 : 500) && date !== "" && date <= today;
-  const replaces = existing.some((w) => w.date === date);
-
-  async function save() {
-    setBusy(true);
-    setError(null);
-    try {
-      await logBodyWeight(date, displayToKg(n, unit));
-      onClose();
-    } catch (e) {
-      setError(errMsg(e));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Sheet open onOpenChange={(o) => !o && onClose()} title="Log weight">
-      <form
-        className="flex flex-col gap-4 text-left"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (valid && !busy) void save();
-        }}
-      >
-        <label className={field}>
-          Weight ({weightLabel(unit)})
-          <input
-            inputMode="decimal"
-            autoFocus
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onFocus={(e) => e.target.select()}
-            enterKeyHint="done"
-          />
-        </label>
-        <label className={field}>
-          Date
-          <input
-            type="date"
-            value={date}
-            max={today}
-            onChange={(e) => {
-              setDate(e.target.value);
-              const p = prefill(e.target.value);
-              if (p) setValue(p);
-            }}
-          />
-        </label>
-        {replaces && <p className="text-[0.875rem] text-dim">This replaces the weigh-in already logged for that day.</p>}
-        {error && <p className="text-danger" role="alert">{error}</p>}
-        <button className={btn("primary", "big")} type="submit" disabled={!valid || busy}>
-          {busy ? "Saving…" : "Save"}
-        </button>
-      </form>
-    </Sheet>
   );
 }

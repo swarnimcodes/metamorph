@@ -17,8 +17,9 @@
   --color-danger: #ff8a75;
   --color-danger-bg: #3a1f1a;
   --color-focus: #9ec9ff;
-  --radius-card: 12px;
-  --radius-field: 10px;
+  --radius-interface: 2px;
+  --radius-card: var(--radius-interface);
+  --radius-field: var(--radius-interface);
   --breakpoint-sm: 600px;
   --breakpoint-lg: 900px;
   --ease-app: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -34,6 +35,12 @@
   --heat-3: #add3fb;
   --cell: 12px;
   --gap: 3px;
+}
+
+/* Outside Tailwind's layers so one radius wins over local utilities. Scope to the body
+   rather than #root: Base UI sheets, menus and tooltips can render in portals. */
+:where(body *, body *::before, body *::after) {
+  border-radius: var(--radius-interface);
 }
 
 /* What plain elements look like before any utility touches them. */
@@ -54,7 +61,7 @@
   input::placeholder { color: #6f757e; }
   textarea {
     font: inherit; color: var(--color-fg); background: var(--color-surface); border: 1px solid var(--color-border);
-    border-radius: var(--radius-field); padding: 12px; resize: vertical; min-height: 96px;
+    padding: 12px; resize: vertical; min-height: 96px;
   }
   textarea:focus { outline: none; border-color: var(--color-accent); }
   /* Something is being dragged (the split designer sets this): no text selection, no long-press menu. */
