@@ -38,6 +38,7 @@ export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean
   const [pickTimes, setPickTimes] = useState(false);
   const leave = edit ? paths.detail(id) : paths.home;
   const [pickExercise, setPickExercise] = useState(false);
+  const [editingExercise, setEditingExercise] = useState<WorkoutExercise | null>(null);
   const [pickGym, setPickGym] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -109,12 +110,12 @@ export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean
 
       <div className="flex flex-col gap-4">
         {workout.exercises.map((we) => (
-          <ExerciseCard key={we.id} we={we} live={!edit} />
+          <ExerciseCard key={we.id} we={we} live={!edit} onEdit={() => { setEditingExercise(we); setPickExercise(true); }} />
         ))}
       </div>
 
       {workout.exercises.length === 0 && <p className="py-6 text-center text-dim">Add your first exercise to get going.</p>}
-      <button className={btn("big")} onClick={() => setPickExercise(true)}>Add exercise</button>
+      <button className={btn("big")} onClick={() => { setEditingExercise(null); setPickExercise(true); }}>Add exercise</button>
       {!edit && <button className={btn("quiet", "danger-text")} onClick={() => setConfirmDiscard(true)}>Discard workout</button>}
 
       <div className="bar fixed inset-x-0 bottom-0 z-5 bg-[linear-gradient(to_top,var(--color-bg)_70%,transparent)] px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))]">
@@ -125,7 +126,12 @@ export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean
         )}
       </div>
 
-      <ExercisePicker open={pickExercise} onOpenChange={setPickExercise} />
+      <ExercisePicker
+        open={pickExercise}
+        onOpenChange={(open) => { setPickExercise(open); if (!open) setEditingExercise(null); }}
+        initial={editingExercise}
+        onPick={editingExercise ? (ex, tagIds) => useWorkout.getState().editExercise(editingExercise.id, ex, tagIds) : undefined}
+      />
       <GymPicker open={pickGym} onOpenChange={setPickGym} />
       {edit && workout.ended_at && (
         <Sheet open={pickTimes} onOpenChange={setPickTimes} title="When was it?">
@@ -191,7 +197,7 @@ function TitleField({ value, onCommit }: { value: string; onCommit: (v: string) 
 }
 
 /** `live`: the workout is being done now, so "last time" is offered and new sets start from it. Editing an old one has neither. */
-const ExerciseCard = memo(function ExerciseCard({ we, live }: { we: WorkoutExercise; live: boolean }) {
+const ExerciseCard = memo(function ExerciseCard({ we, live, onEdit }: { we: WorkoutExercise; live: boolean; onEdit: () => void }) {
   const account = useAuth((s) => s.user?.unit_system ?? "metric");
   const unit = exerciseUnit(we, account);
   const kind = we.kind;
@@ -231,9 +237,14 @@ const ExerciseCard = memo(function ExerciseCard({ we, live }: { we: WorkoutExerc
             <Toggle value="imperial" className={TYPE_OPT}>lb</Toggle>
           </ToggleGroup>
         )}
-        <button className={cx(iconBtn, "-mt-1.5 -mr-2")} aria-label={`Remove ${we.exercise_name}`} onClick={() => (we.sets.length ? setConfirmRemove(true) : void removeExercise(we.id))}>
-          <span aria-hidden>🗑</span>
-        </button>
+        <div className="flex items-center gap-1">
+          <button className={cx(iconBtn, "-mt-1.5")} aria-label={`Edit ${we.exercise_name}`} onClick={onEdit}>
+            <span aria-hidden>✎</span>
+          </button>
+          <button className={cx(iconBtn, "-mt-1.5 -mr-2")} aria-label={`Remove ${we.exercise_name}`} onClick={() => (we.sets.length ? setConfirmRemove(true) : void removeExercise(we.id))}>
+            <span aria-hidden>🗑</span>
+          </button>
+        </div>
       </header>
 
       {we.sets.length > 0 && (

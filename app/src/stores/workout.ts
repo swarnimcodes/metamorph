@@ -37,6 +37,7 @@ interface WorkoutState {
   setGym: (gym: Gym) => Promise<void>;
   setTimes: (startedAt: string, endedAt: string) => Promise<boolean>;
   addExercise: (ex: Exercise, tagIds: string[]) => Promise<boolean>;
+  editExercise: (weId: string, ex: Exercise, tagIds: string[]) => Promise<boolean>;
   setExerciseUnit: (weId: string, unit: UnitSystem) => Promise<void>;
   removeExercise: (weId: string) => Promise<void>;
   addSet: (we: WorkoutExercise) => Promise<void>;
@@ -167,6 +168,28 @@ export const useWorkout = create<WorkoutState>((set, get) => ({
     } finally {
       changed();
     }
+  },
+
+  editExercise: async (weId, ex, tagIds) => {
+    const w = get().workout;
+    if (!w) return false;
+    try {
+      await api.editWorkoutExercise(weId, ex.id, tagIds);
+    } catch (e) {
+      toastError(`Couldn't edit exercise: ${errMsg(e)}`);
+      changed();
+      return false;
+    }
+    try {
+      const updated = await api.getWorkout(w.id);
+      set((s) => ({ workout: s.workout?.id === w.id ? updated : s.workout }));
+    } catch {
+      toastError("Exercise saved, but the workout couldn't refresh. Try reopening it.");
+      void get().load(w.id);
+    }
+    haptic("tap");
+    changed();
+    return true;
   },
 
   setExerciseUnit: async (weId, unit) => {

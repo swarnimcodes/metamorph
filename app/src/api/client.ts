@@ -183,6 +183,8 @@ export const api = {
     }),
   setExerciseUnit: (weId: string, weightUnit: UnitSystem) =>
     request<void>("PATCH", `/workout-exercises/${weId}`, { body: { weight_unit: weightUnit } }),
+  editWorkoutExercise: (weId: string, exerciseId: string, tagIds: string[]) =>
+    request<void>("PATCH", `/workout-exercises/${weId}`, { body: { exercise_id: exerciseId, tag_ids: tagIds } }),
   removeExercise: (weId: string) => request<void>("DELETE", `/workout-exercises/${weId}`),
   addSet: (weId: string, body: SetInput) => request<WorkoutSet>("POST", `/workout-exercises/${weId}/sets`, { body }),
   bodyWeights: () => request<BodyWeightEntry[]>("GET", "/body-weights"),

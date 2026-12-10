@@ -1,6 +1,6 @@
 import { Toggle } from "@base-ui/react/toggle";
 import { useEffect, useMemo, useState } from "react";
-import type { Exercise, Tag, TagCategory } from "../api/types";
+import type { Exercise, Tag, TagCategory, WorkoutExercise } from "../api/types";
 import { useExerciseSearch, useStatsExercises, useTags } from "../lib/queries";
 import { groupTags, shownTagIds, toggleTag } from "../lib/variations";
 import { useWorkout } from "../stores/workout";
@@ -31,9 +31,11 @@ interface Props {
   onOpenChange: (o: boolean) => void;
   /** Where the chosen exercise goes. By default into the active workout; a split passes its own. Returns whether it worked. */
   onPick?: (exercise: Exercise, tagIds: string[]) => Promise<boolean>;
+  /** Existing workout entry whose exercise or variation is being changed. */
+  initial?: WorkoutExercise | null;
 }
 
-export function ExercisePicker({ open, onOpenChange, onPick }: Props) {
+export function ExercisePicker({ open, onOpenChange, onPick, initial }: Props) {
   const addExercise = useWorkout((s) => s.addExercise);
   const [q, setQ] = useState("");
   const { results, searching, error } = useExerciseSearch(q, open);
@@ -55,6 +57,23 @@ export function ExercisePicker({ open, onOpenChange, onPick }: Props) {
       setShowAll(false);
     }
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !initial) return;
+    setQ(initial.exercise_name);
+    setChosen({
+      id: initial.exercise_id, slug: null, name: initial.exercise_name, kind: initial.kind,
+      status: "official", suggested_tag_ids: [], variation_tag_ids: initial.tags.map((t) => t.id),
+    });
+    setSelected(new Set(initial.tags.map((t) => t.id)));
+  }, [open, initial?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Replace the temporary exercise details with the catalog's full curated variation list when search returns.
+  useEffect(() => {
+    if (!initial || chosen?.id !== initial.exercise_id) return;
+    const listed = results.find((e) => e.id === initial.exercise_id);
+    if (listed) setChosen(listed);
+  }, [initial, chosen?.id, results]);
 
   const tagName = useMemo(() => new Map((tags ?? []).map((t) => [t.id, t.name])), [tags]);
 
@@ -101,10 +120,10 @@ export function ExercisePicker({ open, onOpenChange, onPick }: Props) {
       tall
       open={open}
       onOpenChange={onOpenChange}
-      title={chosen ? chosen.name : "Add exercise"}
+      title={chosen ? chosen.name : initial ? "Change exercise" : "Add exercise"}
       leading={
         chosen && (
-          <button className={iconBtn} aria-label="Back to search" onClick={() => setChosen(null)}>
+          <button className={iconBtn} aria-label="Back to search" onClick={() => { setChosen(null); setQ(""); }}>
             <span aria-hidden>‹</span>
           </button>
         )
@@ -144,6 +163,9 @@ export function ExercisePicker({ open, onOpenChange, onPick }: Props) {
       ) : (
         <div className="flex flex-col gap-4 text-left">
           <p className="text-dim">Pick the variation, if any. You can leave this empty.</p>
+          {initial && initial.sets.length > 0 && (
+            <p className="text-dim">Your logged sets will stay. To switch to an exercise that records a different kind of set, remove those sets first.</p>
+          )}
           {tagsFailed && <p className="text-danger">Couldn't load variations. You can still add the exercise.</p>}
           {!tags && !tagsFailed && <p className="text-dim">Loading…</p>}
           {chips(upFront)}
@@ -156,7 +178,7 @@ export function ExercisePicker({ open, onOpenChange, onPick }: Props) {
             </>
           )}
           <button className={cx(btn("primary", "big"), "sticky bottom-0")} onClick={add} disabled={adding}>
-            {adding ? "Adding…" : selected.size ? `Add with ${selected.size} variation${selected.size > 1 ? "s" : ""}` : "Add exercise"}
+            {adding ? "Saving…" : initial ? "Save exercise" : selected.size ? `Add with ${selected.size} variation${selected.size > 1 ? "s" : ""}` : "Add exercise"}
           </button>
         </div>
       )}
