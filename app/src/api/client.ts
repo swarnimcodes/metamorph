@@ -181,6 +181,8 @@ export const api = {
     request<WorkoutExercise>("POST", `/workouts/${workoutId}/exercises`, {
       body: { exercise_id: exerciseId, tag_ids: tagIds, ...(weightUnit && { weight_unit: weightUnit }) },
     }),
+  reorderWorkoutExercises: (workoutId: string, exerciseIds: string[]) =>
+    request<Workout>("PUT", `/workouts/${workoutId}/exercise-order`, { body: { exercise_ids: exerciseIds } }),
   setExerciseUnit: (weId: string, weightUnit: UnitSystem) =>
     request<void>("PATCH", `/workout-exercises/${weId}`, { body: { weight_unit: weightUnit } }),
   editWorkoutExercise: (weId: string, exerciseId: string, tagIds: string[]) =>

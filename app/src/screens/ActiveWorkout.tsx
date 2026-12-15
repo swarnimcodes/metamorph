@@ -7,6 +7,7 @@ import { GymPicker } from "../components/GymPicker";
 import { directionsUrl } from "../lib/gyms";
 import { SetRow, setColumns, tracksReps } from "../components/SetRow";
 import { WorkoutTimes } from "../components/WorkoutTimes";
+import { WorkoutOrderList } from "../components/WorkoutOrderList";
 import { Confirm, Sheet } from "../components/Sheet";
 import { formatDate, formatDuration, formatElapsed, formatSet, formatTime } from "../lib/format";
 import { deviceTimeZone } from "../lib/timezone";
@@ -34,6 +35,7 @@ export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean
   const workout = useWorkout((s) => s.workout);
   const loading = useWorkout((s) => s.loading);
   const error = useWorkout((s) => s.error);
+  const ordering = useWorkout((s) => s.ordering);
   const { load, clear, rename, finish, discard, setTimes } = useWorkout.getState();
   const [pickTimes, setPickTimes] = useState(false);
   const leave = edit ? paths.detail(id) : paths.home;
@@ -108,11 +110,10 @@ export function ActiveWorkout({ id, edit = false }: { id: string; edit?: boolean
         </div>
       </header>
 
-      <div className="flex flex-col gap-4">
-        {workout.exercises.map((we) => (
-          <ExerciseCard key={we.id} we={we} live={!edit} onEdit={() => { setEditingExercise(we); setPickExercise(true); }} />
-        ))}
-      </div>
+      <WorkoutOrderList exercises={workout.exercises} busy={ordering}
+        onReorder={(ids) => void useWorkout.getState().reorderExercises(ids)}
+        renderCard={(we) => <ExerciseCard we={we} live={!edit} onEdit={() => { setEditingExercise(we); setPickExercise(true); }} />}
+      />
 
       {workout.exercises.length === 0 && <p className="py-6 text-center text-dim">Add your first exercise to get going.</p>}
       <button className={btn("big")} onClick={() => { setEditingExercise(null); setPickExercise(true); }}>Add exercise</button>

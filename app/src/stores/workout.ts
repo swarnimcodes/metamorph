@@ -8,6 +8,7 @@ import { workoutChanged } from "../lib/invalidate";
 import { queryClient } from "../lib/queryClient";
 import { keys } from "../lib/queryKeys";
 import { toastError } from "../lib/toast";
+import { orderWorkoutExercises } from "../lib/workoutOrder";
 import { errMsg } from "./auth";
 
 /** Which set (by index) of a past session matches the set about to be added. */
@@ -29,6 +30,7 @@ interface WorkoutState {
   error: string | null;
   /** keyed by `${exercise_id}|${variant_key}`; null = never done or lookup failed */
   hints: Record<string, LastSession | null>;
+  ordering: boolean;
 
   load: (id: string) => Promise<void>;
   clear: () => void;
@@ -38,6 +40,7 @@ interface WorkoutState {
   setTimes: (startedAt: string, endedAt: string) => Promise<boolean>;
   addExercise: (ex: Exercise, tagIds: string[]) => Promise<boolean>;
   editExercise: (weId: string, ex: Exercise, tagIds: string[]) => Promise<boolean>;
+  reorderExercises: (ids: string[]) => Promise<boolean>;
   setExerciseUnit: (weId: string, unit: UnitSystem) => Promise<void>;
   removeExercise: (weId: string) => Promise<void>;
   addSet: (we: WorkoutExercise) => Promise<void>;
@@ -70,6 +73,7 @@ export const useWorkout = create<WorkoutState>((set, get) => ({
   loading: false,
   error: null,
   hints: {},
+  ordering: false,
 
   load: async (id) => {
     if (get().workout?.id !== id) set({ workout: null, hints: {} });
@@ -82,7 +86,7 @@ export const useWorkout = create<WorkoutState>((set, get) => ({
     }
   },
 
-  clear: () => set({ workout: null, error: null, hints: {} }),
+  clear: () => set({ workout: null, error: null, hints: {}, ordering: false }),
 
   loadHint: async (we) => {
     const key = hintKey(we);
@@ -190,6 +194,37 @@ export const useWorkout = create<WorkoutState>((set, get) => ({
     haptic("tap");
     changed();
     return true;
+  },
+
+  reorderExercises: async (ids) => {
+    const w = get().workout;
+    if (!w || get().ordering) return false;
+    const ordered = orderWorkoutExercises(w.exercises, ids);
+    if (!ordered) return false;
+    if (ids.every((id, index) => w.exercises[index].id === id)) return true;
+    const previous = w.exercises.map((entry) => entry.id);
+    set({ ordering: true, workout: { ...w, exercises: ordered } });
+    try {
+      const server = await api.reorderWorkoutExercises(w.id, ids);
+      set((s) => {
+        if (s.workout?.id !== w.id) return { ordering: false };
+        const current = orderWorkoutExercises(s.workout.exercises, server.exercises.map((entry) => entry.id));
+        return { ordering: false, workout: current ? { ...s.workout, exercises: current } : s.workout };
+      });
+      haptic("drop");
+      return true;
+    } catch (e) {
+      set((s) => {
+        if (s.workout?.id !== w.id) return { ordering: false };
+        const reverted = orderWorkoutExercises(s.workout.exercises, previous);
+        return { ordering: false, workout: reverted ? { ...s.workout, exercises: reverted } : s.workout };
+      });
+      toastError(`Couldn't reorder exercises: ${errMsg(e)}`);
+      void get().load(w.id);
+      return false;
+    } finally {
+      changed();
+    }
   },
 
   setExerciseUnit: async (weId, unit) => {
