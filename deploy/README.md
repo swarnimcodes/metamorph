@@ -136,6 +136,28 @@ Caddy requests the certificate when it starts, so DNS has to resolve first.
 The last line should print `{"status":"ok"}` from `https://metamorph.smarniw.com/api/health`.
 The API applies its migrations at startup (`RUN_MIGRATIONS=true`).
 
+## Firewall: https only from Cloudflare
+
+The API rate-limits by the client address Cloudflare puts in `CF-Connecting-IP`, and believes that header from anything
+that reaches Caddy. So port 443 must accept only Cloudflare, or anyone who finds the server's address can name any
+address they like and never hit a limit. On the server (Fedora, firewalld): two ipsets, `cloudflare4` and
+`cloudflare6`, hold Cloudflare's published ranges; the `https` service is removed from the public zone and two rich
+rules accept https from those ipsets. Port 80 stays open to everyone (Caddy only redirects it and answers certificate
+renewals), and so does ssh.
+
+Keep the ranges current with the weekly timer (it never applies an empty or odd-looking list):
+
+```
+sudo deploy/server/install-cloudflare-refresh.sh
+```
+
+To check from your laptop: the first command must print the health JSON, the second must fail to connect.
+
+```
+curl -s https://metamorph.smarniw.com/api/health
+curl -sk --max-time 5 --resolve metamorph.smarniw.com:443:139.59.58.223 https://metamorph.smarniw.com/api/health
+```
+
 ## Roles: admins and moderators
 
 Everyone signs up as a `user`. Roles are granted by hand in the database; the API has no way to change one, not even

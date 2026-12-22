@@ -46,6 +46,7 @@ jobs:
       - run: scripts/test-release-notes.sh
       - run: scripts/check-icons.sh
       - run: deploy/server/test-metamorph-deploy.sh
+      - run: deploy/server/test-refresh-cloudflare-ips.sh
       - name: Shell syntax
         run: |
           for f in scripts/*.sh deploy/*.sh deploy/server/*; do
