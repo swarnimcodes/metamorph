@@ -103,7 +103,7 @@ let refreshing: Promise<boolean | null> | null = null;
 /**
  * Single-flight: concurrent 401s share one refresh. Resolves true when new
  * tokens are stored, false when the server rejected the refresh (or there is
- * no refresh token), null when it could not be attempted (offline / 5xx).
+ * no refresh token), null when it could not be attempted (offline / 429 / 5xx).
  */
 function refreshSession(): Promise<boolean | null> {
   refreshing ??= (async (): Promise<boolean | null> => {
@@ -111,7 +111,7 @@ function refreshSession(): Promise<boolean | null> {
     if (!s?.refreshToken) return false;
     try {
       const res = await send("POST", "/auth/refresh", { body: { refresh_token: s.refreshToken }, auth: false });
-      if (res.status >= 500) return null;
+      if (res.status === 429 || res.status >= 500) return null;
       if (!res.ok) return false;
       storeLogin((await res.json()) as LoginResponse);
       return true;
