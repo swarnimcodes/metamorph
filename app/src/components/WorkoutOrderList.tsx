@@ -1,6 +1,7 @@
 import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import type { ReactNode } from "react";
 import type { WorkoutExercise } from "../api/types";
 import { haptic } from "../lib/haptics";
@@ -60,9 +61,9 @@ function SortableWorkoutCard({ exercise, index, count, busy, onMove, children }:
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : undefined }} className="relative">
       {count > 1 && (
         <div className="mb-1 flex items-center justify-end gap-1" role="group" aria-label={`Order ${exercise.exercise_name}`}>
-          <button className={iconBtn} aria-label={`Move ${exercise.exercise_name} up`} disabled={busy || index === 0} onClick={() => onMove(-1)}>↑</button>
-          <button className={iconBtn} aria-label={`Move ${exercise.exercise_name} down`} disabled={busy || index === count - 1} onClick={() => onMove(1)}>↓</button>
-          <button className={`${iconBtn} cursor-grab touch-none active:cursor-grabbing`} disabled={busy} {...attributes} {...listeners} aria-label={`Drag ${exercise.exercise_name} to reorder`}>⠿</button>
+          <button className={iconBtn} aria-label={`Move ${exercise.exercise_name} up`} disabled={busy || index === 0} onClick={() => onMove(-1)}><ArrowUp size={20} aria-hidden="true" /></button>
+          <button className={iconBtn} aria-label={`Move ${exercise.exercise_name} down`} disabled={busy || index === count - 1} onClick={() => onMove(1)}><ArrowDown size={20} aria-hidden="true" /></button>
+          <button className={`${iconBtn} cursor-grab touch-none active:cursor-grabbing`} disabled={busy} {...attributes} {...listeners} aria-label={`Drag ${exercise.exercise_name} to reorder`}><GripVertical size={20} aria-hidden="true" /></button>
         </div>
       )}
       {children}

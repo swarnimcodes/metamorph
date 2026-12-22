@@ -1,5 +1,6 @@
 import { Toggle } from "@base-ui/react/toggle";
 import { ToggleGroup } from "@base-ui/react/toggle-group";
+import { Pencil, Trash2 } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 import { ExercisePicker } from "../components/ExercisePicker";
 import { ExternalLink } from "../components/ExternalLink";
@@ -240,10 +241,10 @@ const ExerciseCard = memo(function ExerciseCard({ we, live, onEdit }: { we: Work
         )}
         <div className="flex items-center gap-1">
           <button className={cx(iconBtn, "-mt-1.5")} aria-label={`Edit ${we.exercise_name}`} onClick={onEdit}>
-            <span aria-hidden>✎</span>
+            <Pencil size={20} aria-hidden="true" />
           </button>
           <button className={cx(iconBtn, "-mt-1.5 -mr-2")} aria-label={`Remove ${we.exercise_name}`} onClick={() => (we.sets.length ? setConfirmRemove(true) : void removeExercise(we.id))}>
-            <span aria-hidden>🗑</span>
+            <Trash2 size={20} aria-hidden="true" />
           </button>
         </div>
       </header>
